@@ -302,7 +302,7 @@ function ArenaFeed({ friendIds, claimTypeFilter, thread, feedMode, sort, onModeC
           {user && (
             <div className="cork-panel feed-rail-panel">
               <h3 className="feed-rail-title">Бюджет голосов</h3>
-              <BudgetWidget variant="feed" />
+              <BudgetWidget />
             </div>
           )}
 

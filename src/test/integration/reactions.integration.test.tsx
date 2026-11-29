@@ -73,7 +73,7 @@ describe('Reactions integration', () => {
 
     // BudgetWidget loads budget on mount
     await waitFor(() => {
-      expect(screen.getByText(/10/)).toBeInTheDocument()
+      expect(screen.getByText('10')).toBeInTheDocument()
     })
 
     // Click crown button (first button)
@@ -105,7 +105,7 @@ describe('Reactions integration', () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByText(/10/)).toBeInTheDocument()
+      expect(screen.getByText('10')).toBeInTheDocument()
     })
 
     const buttons = screen.getAllByRole('button')
@@ -117,22 +117,24 @@ describe('Reactions integration', () => {
     })
   })
 
-  it('blocks new reaction when budget is insufficient', async () => {
+  it('restores the previous verdict when Supabase rejects an unaffordable vote', async () => {
     useReactionsStore.setState({
+      byAchievement: { a1: { crowns: 0, clowns: 0, myKind: null } },
       budgetRemaining: 0,
       budgetSpent: 10,
       budgetLoaded: true,
     })
-
-    const mockToggle = vi.fn()
-    useReactionsStore.setState({ toggle: mockToggle })
+    mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { message: 'budget exceeded' } })
 
     render(<ReactionBar achievementId="a1" />)
+    fireEvent.click(screen.getByRole('button', { name: /Корона/ }))
 
-    const buttons = screen.getAllByRole('button')
-    fireEvent.click(buttons[0])
-
-    expect(mockToggle).not.toHaveBeenCalled()
+    await waitFor(() => {
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('toggle_reaction', { p_achievement_id: 'a1', p_kind: 'crown' })
+      expect(useReactionsStore.getState().pending.size).toBe(0)
+      expect(useReactionsStore.getState().budgetRemaining).toBe(0)
+      expect(screen.getByRole('button', { name: /Корона, 0/ })).toHaveAttribute('aria-pressed', 'false')
+    })
   })
 
   it('allows toggle-off even when budget is zero', async () => {

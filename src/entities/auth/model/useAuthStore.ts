@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { supabase } from '@/shared/lib/supabase'
 
-export type Role = 'admin' | 'moderator' | 'teacher' | 'user'
+export type Role = 'admin' | 'user'
 
 export interface AuthUser {
   id: string

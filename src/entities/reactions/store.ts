@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { supabase } from '@/shared/lib/supabase'
 import { showToast } from '@/shared/lib/toast'
-import { REACTION_COST, type ReactionAggregate, type ReactionKind } from './types'
+import { type ReactionAggregate, type ReactionKind } from './types'
 
 interface RpcReactionResult {
   kind: ReactionKind | null
@@ -12,7 +12,6 @@ interface RpcReactionResult {
 interface RpcBudgetResult {
   spent: number
   remaining: number
-  week_start: string
 }
 
 function isRpcReactionResult(value: unknown): value is RpcReactionResult {
@@ -46,12 +45,6 @@ export function applyToggleLocally(prev: ReactionAggregate, kind: ReactionKind):
   if (kind === 'crown') crowns += 1
   else clowns += 1
   return { crowns, clowns, myKind: kind }
-}
-
-export function computeBudgetDelta(prevKind: ReactionKind | null, nextKind: ReactionKind): number {
-  if (prevKind === nextKind) return REACTION_COST[nextKind]
-  const refund = prevKind ? REACTION_COST[prevKind] : 0
-  return refund - REACTION_COST[nextKind]
 }
 
 interface ProfileScore {
@@ -118,9 +111,6 @@ export const useReactionsStore = create<ReactionsState>((set, get) => ({
     if (state.pending.has(achievementId)) return
     const prev = state.byAchievement[achievementId] ?? EMPTY
     const optimistic = applyToggleLocally(prev, kind)
-    const budgetDelta = computeBudgetDelta(prev.myKind, kind)
-    const prevBudgetRemaining = state.budgetRemaining
-    const prevBudgetSpent = state.budgetSpent
 
     set((s) => {
       const pending = new Set(s.pending)
@@ -128,8 +118,6 @@ export const useReactionsStore = create<ReactionsState>((set, get) => ({
       return {
         byAchievement: { ...s.byAchievement, [achievementId]: optimistic },
         pending,
-        budgetRemaining: Math.max(0, s.budgetRemaining + budgetDelta),
-        budgetSpent: Math.max(0, s.budgetSpent - budgetDelta),
       }
     })
 
@@ -147,8 +135,6 @@ export const useReactionsStore = create<ReactionsState>((set, get) => ({
     if (error) {
       set({
         byAchievement: { ...get().byAchievement, [achievementId]: prev },
-        budgetRemaining: prevBudgetRemaining,
-        budgetSpent: prevBudgetSpent,
       })
       const exceeded = error.message?.toLowerCase().includes('budget exceeded')
       showToast('error', exceeded ? 'Не хватает голосов на этой неделе' : 'Не удалось поставить реакцию')

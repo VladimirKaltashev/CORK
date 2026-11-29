@@ -2,46 +2,34 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { BudgetWidget } from './BudgetWidget'
 
-const mockAuthState: { token: string | null } = { token: 'abc' }
-const mockReactionsState = { budgetRemaining: 10, budgetLoaded: true, loadBudget: vi.fn() }
+const mockAuthState: { user: { id: string } | null } = { user: { id: 'scout' } }
+const mockReactionsState = { budgetRemaining: 7, budgetLoaded: true, loadBudget: vi.fn() }
 
 vi.mock('@/entities/auth', () => ({
-  useAuthStore: (selector?: unknown) => typeof selector === 'function' ? selector(mockAuthState) : mockAuthState,
+  useAuthStore: (selector: (state: typeof mockAuthState) => unknown) => selector(mockAuthState),
 }))
 
 vi.mock('@/entities/reactions', () => ({
-  useReactionsStore: (selector?: unknown) => typeof selector === 'function' ? selector(mockReactionsState) : mockReactionsState,
+  useReactionsStore: (selector: (state: typeof mockReactionsState) => unknown) => selector(mockReactionsState),
 }))
 
 describe('BudgetWidget', () => {
   beforeEach(() => {
-    mockAuthState.token = 'abc'
-    mockReactionsState.budgetRemaining = 10
-    mockReactionsState.budgetLoaded = true
+    mockAuthState.user = { id: 'scout' }
     mockReactionsState.loadBudget.mockClear()
   })
 
-  it('renders null when no token', () => {
-    mockAuthState.token = null
+  it('hides the budget for guests', () => {
+    mockAuthState.user = null
     const { container } = render(<BudgetWidget />)
     expect(container.firstChild).toBeNull()
+    expect(mockReactionsState.loadBudget).not.toHaveBeenCalled()
   })
 
-  it('renders compact variant', () => {
-    mockReactionsState.budgetRemaining = 7
-    render(<BudgetWidget variant="compact" />)
-    expect(screen.getByText('7/10')).toBeInTheDocument()
-  })
-
-  it('renders full variant', () => {
-    mockReactionsState.budgetRemaining = 3
-    render(<BudgetWidget variant="full" />)
-    expect(screen.getByText(/Осталось голосов: 3 из 10/)).toBeInTheDocument()
-  })
-
-  it('calls loadBudget when not loaded', () => {
-    mockReactionsState.budgetLoaded = false
+  it('renders remaining votes and reloads the budget on entry to the feed', () => {
     render(<BudgetWidget />)
-    expect(mockReactionsState.loadBudget).toHaveBeenCalled()
+    expect(screen.getByText('7')).toBeInTheDocument()
+    expect(screen.getByText('Сброс в понедельник в 03:00 МСК')).toBeInTheDocument()
+    expect(mockReactionsState.loadBudget).toHaveBeenCalledOnce()
   })
 })

@@ -8,12 +8,3 @@ if (!supabaseUrl || !supabaseAnonKey) {
 }
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey)
-
-// Connection check — remove after confirming connectivity
-supabase.auth.getSession().then(({ data, error }) => {
-  if (error) {
-    console.error('[Supabase] Connection error:', error.message)
-  } else {
-    console.log('[Supabase] Connected ✓  session:', data.session?.user?.email ?? 'no active session')
-  }
-})

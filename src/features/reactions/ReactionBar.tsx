@@ -6,7 +6,6 @@ interface ReactionBarProps {
   achievementId: string
   disabled?: boolean
   isOwner?: boolean
-  ownerMessage?: string
   onVote?: (kind: ReactionKind | null) => void
   className?: string
 }
@@ -15,13 +14,11 @@ export function ReactionBar({
   achievementId,
   disabled = false,
   isOwner = false,
-  ownerMessage = 'Вы не можете голосовать за своё. Арена решит исход.',
   onVote,
   className = '',
 }: ReactionBarProps) {
   const agg = useReactionsStore((s) => s.byAchievement[achievementId])
   const pending = useReactionsStore((s) => s.pending.has(achievementId))
-  const budgetRemaining = useReactionsStore((s) => s.budgetRemaining)
   const toggle = useReactionsStore((s) => s.toggle)
 
   const crowns = agg?.crowns ?? 0
@@ -30,7 +27,6 @@ export function ReactionBar({
 
   const handleClick = (kind: ReactionKind) => {
     if (disabled || pending || isOwner) return
-    if (myKind !== kind && budgetRemaining < REACTION_COST[kind]) return
     onVote?.(myKind === kind ? null : kind)
     void toggle(achievementId, kind)
   }
@@ -57,7 +53,7 @@ export function ReactionBar({
         {!isOwner && <ReactionButton
           count={crowns}
           active={myKind === 'crown'}
-          cost={1}
+          cost={REACTION_COST.crown}
           disabled={disabled || pending}
           onClick={() => handleClick('crown')}
           kind="crown"
@@ -75,13 +71,13 @@ export function ReactionBar({
         {!isOwner && <ReactionButton
           count={clowns}
           active={myKind === 'clown'}
-          cost={2}
+          cost={REACTION_COST.clown}
           disabled={disabled || pending}
           onClick={() => handleClick('clown')}
           kind="clown"
         />}
       </div>
-      {isOwner && <div className="cork-reaction-control__hint"><strong>Это ваша заявка</strong> <span>{ownerMessage}</span></div>}
+      {isOwner && <div className="cork-reaction-control__hint"><strong>Это ваша заявка</strong> <span>Вы не можете голосовать за своё. Арена решит исход.</span></div>}
       {disabled && !isOwner && <span className="cork-reaction-control__hint">Войдите, чтобы голосовать</span>}
     </div>
   )

@@ -83,12 +83,12 @@ describe('ReactionBar', () => {
     expect(mockToggle).not.toHaveBeenCalled()
   })
 
-  it('does not toggle when budget insufficient for new reaction', () => {
-    mockState.budgetRemaining = 0
+  it('sends a crown-to-hat switch with one visible vote left', () => {
+    mockState.budgetRemaining = 1
+    mockState.byAchievement.a1 = { crowns: 1, clowns: 0, myKind: 'crown' }
     render(<ReactionBar achievementId="a1" />)
-    const buttons = screen.getAllByRole('button')
-    buttons[0].click()
-    expect(mockToggle).not.toHaveBeenCalled()
+    screen.getByRole('button', { name: /Колпак/ }).click()
+    expect(mockToggle).toHaveBeenCalledWith('a1', 'clown')
   })
 
   it('renders owner message instead of reaction buttons for own claim', () => {
