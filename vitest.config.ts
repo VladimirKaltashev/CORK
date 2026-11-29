@@ -12,7 +12,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
-    setupFiles: ['./src/test/setup.ts', './src/test/msw-setup.ts'],
+    setupFiles: ['./src/test/setup.ts'],
     exclude: ['node_modules', 'e2e', 'dist'],
     coverage: {
       reporter: ['text', 'json', 'html'],
@@ -22,8 +22,6 @@ export default defineConfig({
         'src/shared/schemas/**/*.{ts,tsx}',
         'src/shared/hooks/**/*.{ts,tsx}',
         'src/features/reactions/*.{ts,tsx}',
-        'src/features/planner/format.ts',
-        'src/features/feed/useModal.ts',
         'src/features/onboarding/store.ts',
         'src/app/router/*.{ts,tsx}',
         'src/shared/ui/Toast/Toast.tsx',

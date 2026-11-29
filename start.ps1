@@ -39,7 +39,7 @@ Set-Location $PSScriptRoot
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 chcp 65001 > $null
 
-$SupabaseExe      = Join-Path $PSScriptRoot 'supabase\supabase.exe'
+$SupabaseCli = Get-Command supabase -ErrorAction SilentlyContinue
 $DockerDesktopExe = 'C:\Program Files\Docker\Docker\Docker Desktop.exe'
 $DevUrl           = 'http://localhost:5173'
 
@@ -71,7 +71,7 @@ function Wait-ForDocker {
 
 function Test-SupabaseRunning {
     try {
-        & $SupabaseExe status *> $null
+        & $SupabaseCli.Source status *> $null
         return $LASTEXITCODE -eq 0
     } catch {
         return $false
@@ -101,9 +101,8 @@ if (Test-DockerRunning) {
 
 # ── 2. Supabase ───────────────────────────────────────────────────────────
 Write-Section 'Supabase'
-if (-not (Test-Path $SupabaseExe)) {
-    Write-Host "Supabase CLI not found at $SupabaseExe" -ForegroundColor Red
-    Write-Host 'Place supabase.exe into ./supabase/ (https://supabase.com/docs/guides/cli) or edit the path in start.ps1.'
+if (-not $SupabaseCli) {
+    Write-Host 'Install the Supabase CLI and add it to PATH (https://supabase.com/docs/guides/local-development/cli/getting-started).' -ForegroundColor Red
     exit 1
 }
 
@@ -111,14 +110,14 @@ if (Test-SupabaseRunning) {
     Write-Host 'Already running.'
 } else {
     Write-Host 'Starting...'
-    & $SupabaseExe start
+    & $SupabaseCli.Source start
     if ($LASTEXITCODE -ne 0) {
         Write-Host ''
         Write-Host 'Supabase failed to start.' -ForegroundColor Red
         Write-Host 'Common cause on Windows: port 54322 reserved by Hyper-V/WSL.' -ForegroundColor Yellow
         Write-Host 'Fix from an ADMIN PowerShell:' -ForegroundColor Yellow
         Write-Host '  net stop winnat'
-        Write-Host "  & '$SupabaseExe' stop"
+        Write-Host "  supabase stop"
         Write-Host '  net start winnat'
         Write-Host '  .\start.ps1'
         exit 1
@@ -128,7 +127,7 @@ if (Test-SupabaseRunning) {
 # ── 3. Optional: db reset ─────────────────────────────────────────────────
 if ($Reset) {
     Write-Section 'Applying migrations + seed (db reset)'
-    & $SupabaseExe db reset
+    & $SupabaseCli.Source db reset
     if ($LASTEXITCODE -ne 0) {
         Write-Host 'db reset failed.' -ForegroundColor Red
         exit 1

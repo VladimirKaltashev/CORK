@@ -20,14 +20,9 @@
     "@hookform/resolvers": "^5.2.2",
     "@primer/react": "^38.21.1",
     "@supabase/supabase-js": "^2.105.3",
-    "axios": "^1.16.0",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
-    "msw": "^2.14.2",
     "react": "^19.2.5",
-    "react-activity-calendar": "^3.2.0",
-    "react-big-calendar": "^1.19.4",
-    "react-calendar-heatmap": "^1.10.0",
     "react-dom": "^19.2.5",
     "react-hook-form": "^7.75.0",
     "react-router-dom": "^6.30.3",
@@ -42,7 +37,6 @@
     "@testing-library/react": "^16.3.2",
     "@types/node": "^24.12.2",
     "@types/react": "^19.2.14",
-    "@types/react-big-calendar": "^1.16.3",
     "@types/react-dom": "^19.2.3",
     "@typescript-eslint/eslint-plugin": "^8.59.1",
     "@typescript-eslint/parser": "^8.59.1",
@@ -62,10 +56,5 @@
     "vite": "^8.0.10",
     "vite-plugin-svgr": "^5.2.0",
     "vitest": "^4.1.5"
-  },
-  "msw": {
-    "workerDirectory": [
-      "public"
-    ]
   }
 }

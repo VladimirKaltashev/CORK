@@ -7,7 +7,7 @@ import { useProfileStore } from '@/entities/profile'
 import { useOnboardingStore } from '@/features/onboarding'
 import { useCreateAchievementDialog } from '@/entities/achievements/createDialog'
 import { useFriendsStore } from '@/entities/friends'
-import { showToast } from '@/shared/lib/api'
+import { showToast } from '@/shared/lib/toast'
 
 function getInitials(name: string): string {
   return name.split(' ').map((w) => w[0] ?? '').join('').slice(0, 2).toUpperCase() || '?'

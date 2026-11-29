@@ -17,16 +17,6 @@ export interface ChallengeStats {
   awards: number
 }
 
-interface ChallengeEntryPayload {
-  title: string
-  description?: string
-}
-
-interface ChallengeEntryUser {
-  id: string
-  name: string
-}
-
 interface ChallengesState {
   challenges: Challenge[]
   activeChallenges: Challenge[]
@@ -46,7 +36,6 @@ interface ChallengesState {
   loadChallenges: () => Promise<void>
   loadExpertTier: (userId: string) => Promise<void>
   loadDetail: (id: string) => Promise<void>
-  submitEntry: (challengeId: string, user: ChallengeEntryUser, payload: ChallengeEntryPayload) => Promise<void>
   reset: () => void
 }
 
@@ -233,109 +222,6 @@ export const useChallengesStore = create<ChallengesState>((set) => ({
     } finally {
       set({ isDetailLoading: false })
     }
-  },
-
-  submitEntry: async (challengeId, user, payload) => {
-    const title = payload.title.trim()
-    const description = payload.description?.trim()
-    if (title.length < 3) {
-      showToast('error', 'Заявка слишком короткая')
-      throw new Error('entry title is too short')
-    }
-
-    const existing = useChallengesStore
-      .getState()
-      .entries
-      .find((entry) => entry.challengeId === challengeId && entry.userId === user.id && entry.isCurrent)
-
-    if (existing) {
-      const { data, error } = await supabase
-        .from('challenge_entries')
-        .update({
-          title,
-          description: description || null,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', existing.id)
-        .select('*')
-        .single()
-      if (error) {
-        showToast('error', 'Не удалось обновить заявку')
-        throw error
-      }
-
-      if (existing.claimId) {
-        await supabase
-          .from('achievements')
-          .update({
-            title,
-            description: description || title,
-            year: new Date().getFullYear(),
-          })
-          .eq('id', existing.claimId)
-      }
-
-      const entry = mapEntryRow(data as Record<string, unknown>, { [user.id]: user.name })
-      set((s) => ({
-        entries: s.entries.map((item) => (item.id === existing.id ? entry : item)),
-      }))
-      showToast('success', 'Заявка обновлена')
-      return
-    }
-
-    const { data: claim, error: claimError } = await supabase
-      .from('achievements')
-      .insert({
-        user_id: user.id,
-        category: 'other',
-        title,
-        description: description || title,
-        year: new Date().getFullYear(),
-        proof_type: 'none',
-        proof_value: null,
-        claim_angle: 'judge',
-        status: 'pending',
-        meta: { challenge_id: challengeId, source: 'challenge_entry' },
-      })
-      .select('id')
-      .single()
-
-    if (claimError) {
-      showToast('error', 'Не удалось создать claim для челленджа')
-      throw claimError
-    }
-
-    const { data, error } = await supabase
-      .from('challenge_entries')
-      .insert({
-        challenge_id: challengeId,
-        user_id: user.id,
-        claim_id: claim.id,
-        title,
-        description: description || null,
-        version: 1,
-        is_current: true,
-      })
-      .select('*')
-      .single()
-
-    if (error) {
-      showToast('error', 'Не удалось подать заявку')
-      throw error
-    }
-
-    const entry = mapEntryRow(data as Record<string, unknown>, { [user.id]: user.name })
-    set((s) => ({
-      entries: [entry, ...s.entries],
-      statsByChallenge: {
-        ...s.statsByChallenge,
-        [challengeId]: {
-          entries: (s.statsByChallenge[challengeId]?.entries ?? 0) + 1,
-          awards: s.statsByChallenge[challengeId]?.awards ?? 0,
-        },
-      },
-    }))
-    showToast('success', 'Заявка принята в челлендж')
   },
 
   reset: () => set({

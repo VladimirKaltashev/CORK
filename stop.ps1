@@ -26,7 +26,7 @@ Set-Location $PSScriptRoot
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 chcp 65001 > $null
 
-$SupabaseExe = Join-Path $PSScriptRoot 'supabase\supabase.exe'
+$SupabaseCli = Get-Command supabase -ErrorAction SilentlyContinue
 
 function Write-Section($title) {
     Write-Host ''
@@ -34,9 +34,8 @@ function Write-Section($title) {
 }
 
 Write-Section 'Supabase'
-if (-not (Test-Path $SupabaseExe)) {
-    Write-Host "Supabase CLI not found at $SupabaseExe" -ForegroundColor Red
-    Write-Host 'Place supabase.exe into ./supabase/ or edit the path in stop.ps1.'
+if (-not $SupabaseCli) {
+    Write-Host 'Install the Supabase CLI and add it to PATH (https://supabase.com/docs/guides/local-development/cli/getting-started).' -ForegroundColor Red
     exit 1
 }
 
@@ -53,9 +52,9 @@ try {
 
 Write-Host 'Stopping Supabase containers...'
 if ($NoBackup) {
-    & $SupabaseExe stop --no-backup
+    & $SupabaseCli.Source stop --no-backup
 } else {
-    & $SupabaseExe stop
+    & $SupabaseCli.Source stop
 }
 
 if ($LASTEXITCODE -ne 0) {
