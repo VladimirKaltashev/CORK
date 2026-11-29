@@ -20,7 +20,7 @@ export function InlineCreateCard() {
     <button
       type="button"
       onClick={open}
-      className="w-full flex items-center gap-3 p-3 text-left transition-colors"
+      className="cork-inline-compose w-full flex items-center gap-3 p-3 text-left transition-colors"
       style={{
         borderRadius: 'var(--cork-radius-card)',
         border: '1px solid var(--cork-border)',
@@ -42,7 +42,7 @@ export function InlineCreateCard() {
           {getInitials(name)}
         </div>
       )}
-      <span className="flex-1 text-sm" style={{ color: 'var(--cork-text-dim)' }}>Что выносим?</span>
+      <span className="flex-1 text-sm" style={{ color: 'var(--cork-text-dim)' }}>Поделиться достижением или находкой</span>
       <span
         className="flex-shrink-0 inline-flex items-center justify-center w-8 h-8"
         style={{

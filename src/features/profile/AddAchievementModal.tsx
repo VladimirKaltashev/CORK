@@ -88,13 +88,14 @@ function useRotatingPlaceholder() {
 }
 
 interface AddAchievementModalProps {
+  feed?: boolean
   onClose: () => void
   challengeId?: string
   challengeTitle?: string
   onSubmitted?: () => void
 }
 
-export function AddAchievementModal({ onClose, challengeId, challengeTitle, onSubmitted }: AddAchievementModalProps) {
+export function AddAchievementModal({ feed = false, onClose, challengeId, challengeTitle, onSubmitted }: AddAchievementModalProps) {
   const { addAchievement } = useAchievementsStore()
   const { user } = useAuthStore()
   const profile = useProfileStore((s) => (user ? s.profiles[user.id] : undefined))
@@ -163,12 +164,12 @@ export function AddAchievementModal({ onClose, challengeId, challengeTitle, onSu
         ? trimmed
         : trimmed.slice(0, TITLE_LIMIT).replace(/\s+\S*$/, '') + '…'
       const effectiveYear = eventDate ? parseInt(eventDate.slice(0, 4), 10) : year
-      const resolvedThread = thread === '__custom__' ? customThread : thread
+      const resolvedThread = feed ? customThread.trim().replace(/^#+/, '').trim() : thread === '__custom__' ? customThread : thread
       const meta = buildClaimMeta({
         eventDate,
         claimType,
         subjectType,
-        subjectName,
+        subjectName: feed && subjectType === 'self' ? undefined : subjectName,
         thread: resolvedThread,
       })
       if (challengeId) {
@@ -250,17 +251,76 @@ export function AddAchievementModal({ onClose, challengeId, challengeTitle, onSu
   const name = user?.name ?? ''
   const avatar = profile?.avatar ?? null
   const countLeft = MAX_TEXT - text.length
+  const dateControl = eventDate === null ? (
+    <div className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs" style={{ color: 'var(--cork-text-dim)' }}>
+      <CalendarIcon className="w-4 h-4" />
+      <input
+        aria-label="Год события"
+        type="number"
+        min={MIN_YEAR}
+        max={currentYear}
+        value={year}
+        onChange={(e) => {
+          const v = parseInt(e.target.value, 10)
+          if (!isNaN(v)) setYear(Math.max(MIN_YEAR, Math.min(currentYear, v)))
+        }}
+        className="w-14 bg-transparent border-0 outline-none text-xs font-medium tabular-nums"
+        style={{ color: 'var(--cork-text)' }}
+      />
+      <button
+        type="button"
+        onClick={() => setEventDate(`${year}-01-01`)}
+        className="ml-1 font-medium"
+        style={{ color: 'var(--cork-brand)' }}
+      >
+        + дата
+      </button>
+    </div>
+  ) : (
+    <div className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs" style={{ color: 'var(--cork-text)' }}>
+      <CalendarIcon className="w-4 h-4" />
+      <input
+        aria-label="Дата события"
+        type="date"
+        min={`${MIN_YEAR}-01-01`}
+        max={`${currentYear}-12-31`}
+        value={eventDate}
+        onChange={(e) => {
+          const v = e.target.value
+          if (!v) return
+          setEventDate(v)
+          setYear(parseInt(v.slice(0, 4), 10))
+        }}
+        className="bg-transparent border-0 outline-none text-xs font-medium"
+        style={{ color: 'var(--cork-text)' }}
+      />
+      <button
+        type="button"
+        onClick={() => setEventDate(null)}
+        aria-label="Только год"
+        title="Только год"
+        style={{ color: 'var(--cork-text-mute)' }}
+      >
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+          <path d="M6 6l12 12M6 18L18 6" />
+        </svg>
+      </button>
+    </div>
+  )
 
   return (
     <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/50 p-3 sm:p-6" onClick={onClose}>
       <div
+        role="dialog" aria-modal="true" aria-label={challengeId ? 'Заявка в челлендж' : 'Новая заявка'}
+        data-feed-composer={feed || undefined}
         className="w-full max-w-xl overflow-hidden max-h-[92vh] flex flex-col"
         style={{ background: 'var(--cork-surface)', borderRadius: 'var(--cork-radius-card)', boxShadow: 'var(--cork-shadow-lg)' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b" style={{ borderColor: 'var(--cork-border-light)' }}>
+        <div className="feed-composer-heading flex items-center justify-between px-4 py-3 border-b" style={{ borderColor: 'var(--cork-border-light)' }}>
           <div>
+            {feed && <span className="feed-heading-gem" aria-hidden="true" />}
             <span className="text-sm font-semibold" style={{ color: 'var(--cork-text)' }}>
               {challengeId ? 'Заявка в челлендж' : 'Новая заявка'}
             </span>
@@ -285,14 +345,14 @@ export function AddAchievementModal({ onClose, challengeId, challengeTitle, onSu
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-4 py-4">
-          <div className="flex gap-3">
-            {avatar ? (
+          <div className="feed-composer-text flex gap-3">
+            {!feed && (avatar ? (
               <img src={avatar} alt={name} className="w-11 h-11 object-cover flex-shrink-0" style={{ borderRadius: 'var(--cork-radius-pill)', border: '1px solid var(--cork-border)' }} />
             ) : (
               <div className="w-11 h-11 flex items-center justify-center text-sm font-semibold flex-shrink-0 select-none" style={{ background: 'var(--cork-surface-3)', color: 'var(--cork-brand)', borderRadius: 'var(--cork-radius-pill)' }}>
                 {getInitials(name)}
               </div>
-            )}
+            ))}
 
             <div className="flex-1 min-w-0">
               <textarea
@@ -301,13 +361,55 @@ export function AddAchievementModal({ onClose, challengeId, challengeTitle, onSu
                 onChange={(e) => setText(e.target.value.slice(0, MAX_TEXT))}
                 onKeyDown={handleKeyDown}
                 rows={4}
-                placeholder={placeholder}
+                aria-label="Текст заявки"
+                placeholder={feed ? 'Что случилось? Расскажи в нескольких строках.' : placeholder}
                 className="w-full resize-none border-0 outline-none text-base leading-relaxed bg-transparent"
                 style={{ color: 'var(--cork-text)' }}
               />
             </div>
           </div>
 
+          {feed ? (
+            <div className="feed-composer-fields">
+              <label>Тип заявки
+                <select value={claimType} onChange={(event) => setClaimType(event.target.value as ClaimType)}>
+                  {CLAIM_TYPES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </label>
+              <label>Хэштег <small>по желанию</small>
+                <span className="feed-hashtag-input"><b aria-hidden="true">#</b>
+                  <input list="feed-thread-ideas" value={customThread} placeholder="Своя тема"
+                    onChange={(event) => setCustomThread(event.target.value)} />
+                </span>
+                <datalist id="feed-thread-ideas">
+                  {THREADS.filter((item) => item.value && item.value !== '__custom__').map((item) => <option key={item.value} value={item.value} />)}
+                </datalist>
+              </label>
+              <details className="feed-composer-details">
+                <summary>Дополнительные поля</summary>
+                <div>
+                  <label>О ком или о чём
+                    <select value={subjectType} onChange={(event) => {
+                      subjectPristine.current = false
+                      setSubjectType(event.target.value as ClaimSubjectType)
+                    }}>
+                      {SUBJECT_TYPES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+                    </select>
+                  </label>
+                  <label>Раздел архива
+                    <select value={category} onChange={(event) => setCategory(event.target.value as AchievementCategory)}>
+                      {CATEGORIES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+                    </select>
+                  </label>
+                  {subjectType !== 'self' && <label>Название или имя
+                    <input value={subjectName} onChange={(event) => setSubjectName(event.target.value)} placeholder={SUBJECT_PLACEHOLDERS[subjectType]} />
+                  </label>}
+                  <div className="feed-composer-date"><span>Дата события</span>{dateControl}</div>
+                </div>
+              </details>
+            </div>
+          ) : (
+            <>
           {/* Claim type chips */}
           <div className="mt-3">
             <div className="text-xs font-medium mb-1.5" style={{ color: 'var(--cork-text-dim)' }}>Тип заявки</div>
@@ -432,6 +534,8 @@ export function AddAchievementModal({ onClose, challengeId, challengeTitle, onSu
               </div>
             )}
           </div>
+            </>
+          )}
 
           {/* Proof preview / picker */}
           {proofType === 'photo' && proofValue && (
@@ -452,7 +556,7 @@ export function AddAchievementModal({ onClose, challengeId, challengeTitle, onSu
           )}
           {proofType === 'url' && (
             <div className="mt-3 flex items-center gap-2 px-3 py-2" style={{ borderRadius: 'var(--cork-radius-card)', border: '1px solid var(--cork-border)', background: 'var(--cork-surface-2)' }}>
-              <span className="text-sm" style={{ color: 'var(--cork-text-mute)' }}>🔗</span>
+              {!feed && <span className="text-sm" style={{ color: 'var(--cork-text-mute)' }}>🔗</span>}
               <input
                 type="url"
                 placeholder="https://..."
@@ -475,7 +579,7 @@ export function AddAchievementModal({ onClose, challengeId, challengeTitle, onSu
           )}
 
           {/* Category chips */}
-          <div className="mt-4">
+          {!feed && <div className="mt-4">
             <div className="text-xs font-medium mb-1.5" style={{ color: 'var(--cork-text-dim)' }}>Раздел архива</div>
             <div className="text-[11px] mb-2" style={{ color: 'var(--cork-text-mute)' }}>Для старой ленты и совместимости. Главный смысл задаётся типом заявки выше.</div>
             <div className="flex flex-wrap gap-1.5">
@@ -502,11 +606,11 @@ export function AddAchievementModal({ onClose, challengeId, challengeTitle, onSu
                 )
               })}
             </div>
-          </div>
+          </div>}
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-2 px-4 py-3 border-t" style={{ borderColor: 'var(--cork-border-light)', background: 'var(--cork-surface-2)' }}>
+        <div className="feed-composer-footer flex items-center justify-between gap-2 px-4 py-3 border-t" style={{ borderColor: 'var(--cork-border-light)', background: 'var(--cork-surface-2)' }}>
           <div className="flex items-center gap-1">
             <ToolbarButton
               active={proofType === 'photo'}
@@ -538,62 +642,9 @@ export function AddAchievementModal({ onClose, challengeId, challengeTitle, onSu
               </svg>
             </ToolbarButton>
 
-            <div className="mx-1 h-6 w-px" style={{ background: 'var(--cork-border)' }} />
+            {!feed && <div className="mx-1 h-6 w-px" style={{ background: 'var(--cork-border)' }} />}
 
-            {eventDate === null ? (
-              <div className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs" style={{ color: 'var(--cork-text-dim)' }}>
-                <CalendarIcon className="w-4 h-4" />
-                <input
-                  type="number"
-                  min={MIN_YEAR}
-                  max={currentYear}
-                  value={year}
-                  onChange={(e) => {
-                    const v = parseInt(e.target.value, 10)
-                    if (!isNaN(v)) setYear(Math.max(MIN_YEAR, Math.min(currentYear, v)))
-                  }}
-                  className="w-14 bg-transparent border-0 outline-none text-xs font-medium tabular-nums"
-                  style={{ color: 'var(--cork-text)' }}
-                />
-                <button
-                  type="button"
-                  onClick={() => setEventDate(`${year}-01-01`)}
-                  className="ml-1 font-medium"
-                  style={{ color: 'var(--cork-brand)' }}
-                >
-                  + дата
-                </button>
-              </div>
-            ) : (
-              <div className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs" style={{ color: 'var(--cork-text)' }}>
-                <CalendarIcon className="w-4 h-4" />
-                <input
-                  type="date"
-                  min={`${MIN_YEAR}-01-01`}
-                  max={`${currentYear}-12-31`}
-                  value={eventDate}
-                  onChange={(e) => {
-                    const v = e.target.value
-                    if (!v) return
-                    setEventDate(v)
-                    setYear(parseInt(v.slice(0, 4), 10))
-                  }}
-                  className="bg-transparent border-0 outline-none text-xs font-medium"
-                  style={{ color: 'var(--cork-text)' }}
-                />
-                <button
-                  type="button"
-                  onClick={() => setEventDate(null)}
-                  aria-label="Только год"
-                  title="Только год"
-                  style={{ color: 'var(--cork-text-mute)' }}
-                >
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                    <path d="M6 6l12 12M6 18L18 6" />
-                  </svg>
-                </button>
-              </div>
-            )}
+            {!feed && dateControl}
 
             <input
               ref={fileInputRef}
