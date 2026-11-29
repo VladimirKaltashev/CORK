@@ -30,6 +30,8 @@ vi.mock('@/shared/lib/toast', () => ({
 vi.mock('@/shared/ui', () => ({
   CrownIcon: () => <span data-testid="crown-icon">Crown</span>,
   ClownIcon: () => <span data-testid="clown-icon">Clown</span>,
+  CrownMarkIcon: () => <span data-testid="crown-mark-icon">Crown mark</span>,
+  ClownHatIcon: () => <span data-testid="clown-hat-icon">Clown hat</span>,
   CategoryIcon: ({ category }: { category: string }) => <span>{category}</span>,
 }))
 
@@ -42,6 +44,7 @@ describe('Reactions integration', () => {
     })
     useReactionsStore.setState({
       byAchievement: {},
+      confirmedByAchievement: {},
       userScores: {},
       pending: new Set(),
       budgetRemaining: 10,

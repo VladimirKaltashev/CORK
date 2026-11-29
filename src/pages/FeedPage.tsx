@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { formatDistanceToNow } from 'date-fns'
-import { ru } from 'date-fns/locale'
 import { supabase } from '@/shared/lib/supabase'
 import { showToast } from '@/shared/lib/toast'
 import { useAuthStore } from '@/entities/auth'
@@ -9,92 +7,29 @@ import { useFriendsStore } from '@/entities/friends'
 import { useReactionsStore } from '@/entities/reactions'
 import { useCommentsStore } from '@/entities/comments'
 import { useScoutStore } from '@/entities/scout'
-import { ReactionBar, BudgetWidget } from '@/features/reactions'
+import { BudgetWidget } from '@/features/reactions'
+import { FeedClaimCard } from '@/features/feed'
+import type { FeedClaimCardItem } from '@/features/feed'
 import { InlineCreateCard } from '@/features/profile/InlineCreateCard'
-import { CommentSection } from '@/features/comments'
-import { claimMetaFromAchievementMeta, ClaimBadge, CLAIM_TYPE_FILTER_OPTIONS, getArenaSortConfig, matchesClaimTypeFilter, parseClaimTypeFilter } from '@/entities/claims'
+import { CLAIM_TYPE_FILTER_OPTIONS, getArenaSortConfig, parseClaimTypeFilter } from '@/entities/claims'
 import type { ArenaSort, ClaimTypeFilter } from '@/entities/claims'
-import { getEventDate, formatAchievementDate } from '@/shared/lib/achievementDate'
-import type { AchievementCategory, ProofType } from '@/shared/types'
+import { getEventDate } from '@/shared/lib/achievementDate'
 
 const PAGE_SIZE = 10
 
-type CategoryFilter = AchievementCategory | 'all'
-
-// Category filter config kept in git history for easy restore
-
-interface FeedItem {
-  id: string
-  userId: string
-  userName: string
-  userAvatar: string | null
-  category: AchievementCategory
-  title: string
-  description: string
-  year: number
-  eventDate: string | null
-  proofType: ProofType
-  proofValue?: string
-  meta: Record<string, unknown>
-  createdAt: string
-}
-
-function formatRelativeTime(dateStr: string): string {
-  try {
-    return formatDistanceToNow(new Date(dateStr), { addSuffix: true, locale: ru })
-  } catch {
-    return dateStr
-  }
-}
-
-function shouldShowDescription(title: string, description: string): boolean {
-  if (!description || description.trim().length === 0) return false
-  const t = title.trim().toLowerCase()
-  const d = description.trim().toLowerCase()
-  if (d === t) return false
-  if (d.length < 5) return false
-  if (t.includes(d) || d.includes(t)) return false
-  return true
-}
 
 function getInitials(name: string): string {
   return name.split(' ').map((w) => w[0] ?? '').join('').slice(0, 2).toUpperCase() || '?'
 }
 
-function UserAvatar({ userId, name, avatar }: { userId: string; name: string; avatar: string | null }) {
-  return (
-    <Link to={`/profile/${userId}`} className="flex-shrink-0">
-      {avatar ? (
-        <img
-          src={avatar}
-          alt={name}
-          className="w-10 h-10 object-cover transition-all"
-          style={{ borderRadius: 'var(--cork-radius-pill)', border: '1px solid var(--cork-border-light)' }}
-        />
-      ) : (
-        <div
-          className="w-10 h-10 flex items-center justify-center text-sm font-semibold transition-all select-none"
-          style={{
-            borderRadius: 'var(--cork-radius-pill)',
-            background: 'var(--cork-surface-3)',
-            color: 'var(--cork-brand)',
-            border: '1px solid var(--cork-border-light)',
-          }}
-        >
-          {getInitials(name)}
-        </div>
-      )}
-    </Link>
-  )
-}
-
 async function loadPage(
   offset: number,
-  category: CategoryFilter,
+  claimType: ClaimTypeFilter,
+  thread: string | null,
   sort: ArenaSort,
   friendIds?: string[],
   viewerId?: string,
-): Promise<{ items: FeedItem[]; hasMore: boolean }> {
+): Promise<{ items: FeedClaimCardItem[]; hasMore: boolean }> {
   if (friendIds !== undefined && friendIds.length === 0) {
     return { items: [], hasMore: false }
   }
@@ -104,9 +39,15 @@ async function loadPage(
     .from('arena_items')
     .select('id, user_id, category, title, description, year, proof_type, proof_value, status, meta, created_at, crowns, clowns, comments, hot_score, controversy_score')
 
-  if (category !== 'all') {
-    query = query.eq('category', category)
+  if (claimType === 'self_achievement') {
+    // The claim mapper also treats unrecognised legacy types as self achievements.
+    const otherTypes = CLAIM_TYPE_FILTER_OPTIONS.map(({ value }) => value)
+      .filter((value) => value !== 'all' && value !== 'self_achievement')
+    query = query.or(`meta->>claim_type.is.null,meta->>claim_type.not.in.(${otherTypes.join(',')})`)
+  } else if (claimType !== 'all') {
+    query = query.eq('meta->>claim_type', claimType)
   }
+  if (thread) query = query.eq('meta->>thread', thread)
 
   if (viewerId) {
     query = query.neq('user_id', viewerId)
@@ -171,81 +112,69 @@ const SORT_TABS: { value: ArenaSort; label: string }[] = [
 ]
 
 export function FeedPage() {
+  const [params, setParams] = useSearchParams()
+  const claimType = parseClaimTypeFilter(params.get('claim'))
+  const thread = params.get('thread')
+  const feedMode = params.get('source') === 'friends' ? 'friends' : 'all'
+  const sort = SORT_TABS.find(tab => tab.value === params.get('sort'))?.value ?? 'new'
+  const setFilter = (key: string, value: string, fallback: string) => setParams(previous => {
+    const next = new URLSearchParams(previous)
+    if (value === fallback) next.delete(key)
+    else next.set(key, value)
+    return next
+  })
+  const loadTopScouts = useScoutStore((state) => state.loadTopScouts)
+  useEffect(() => { loadTopScouts(5) }, [loadTopScouts])
+  const userId = useAuthStore((state) => state.user?.id)
+  const records = useFriendsStore()
+  const friendIds = feedMode === 'friends'
+    ? (userId && records.currentUserId === userId ? records.acceptedFriendIds() : [])
+    : undefined
+  return <ArenaFeed key={JSON.stringify([userId, claimType, thread, feedMode, sort, friendIds])} friendIds={friendIds}
+    claimTypeFilter={claimType} thread={thread} feedMode={feedMode} sort={sort}
+    onModeChange={mode => setFilter('source', mode, 'all')} onSortChange={value => setFilter('sort', value, 'new')} />
+}
+
+function ArenaFeed({ friendIds, claimTypeFilter, thread, feedMode, sort, onModeChange, onSortChange }: {
+  friendIds?: string[]
+  claimTypeFilter: ClaimTypeFilter
+  thread: string | null
+  feedMode: FeedMode
+  sort: ArenaSort
+  onModeChange: (mode: FeedMode) => void
+  onSortChange: (sort: ArenaSort) => void
+}) {
   const { user } = useAuthStore()
-  const friendsStore = useFriendsStore()
+  const friendsLoading = useFriendsStore(s => s.isLoading)
   const loadReactions = useReactionsStore((s) => s.loadForAchievements)
-  const reactionByAchievement = useReactionsStore((s) => s.byAchievement)
-  const { topScouts, loadTopScouts } = useScoutStore()
-  const [items, setItems] = useState<FeedItem[]>([])
+  const topScouts = useScoutStore((state) => state.topScouts)
+  const [items, setItems] = useState<FeedClaimCardItem[]>([])
   const [offset, setOffset] = useState(0)
   const [hasMore, setHasMore] = useState(true)
   const [isLoading, setIsLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
-  const [category, setCategory] = useState<CategoryFilter>('all')
-  const [feedMode, setFeedMode] = useState<FeedMode>('all')
-  const [sort, setSort] = useState<ArenaSort>('new')
-  const [searchParams, setSearchParams] = useSearchParams()
-  const claimTypeFilter = parseClaimTypeFilter(searchParams.get('claim'))
+  const [, setSearchParams] = useSearchParams()
 
-  const getFriendIds = (): string[] | undefined =>
-    feedMode === 'friends' ? friendsStore.acceptedFriendIds() : undefined
-
-  const fetchInitial = (cat: CategoryFilter, mode: FeedMode, srt: ArenaSort) => {
-    const fIds = mode === 'friends' ? friendsStore.acceptedFriendIds() : undefined
-    setIsLoading(true)
-    loadPage(0, cat, srt, fIds, user?.id)
+  useEffect(() => {
+    let current = true
+    loadPage(0, claimTypeFilter, thread, sort, friendIds, user?.id)
       .then(({ items: loaded, hasMore: more }) => {
+        if (!current) return
         setItems(loaded)
         setOffset(loaded.length)
         setHasMore(more)
-        loadReactions(loaded.map((i) => i.id), user?.id)
-        useCommentsStore.getState().loadCounts(loaded.map((i) => i.id))
+        loadReactions(loaded.map((item) => item.id), user?.id)
+        useCommentsStore.getState().loadCounts(loaded.map((item) => item.id))
       })
-      .catch(() => showToast('error', 'Не удалось загрузить ленту'))
-      .finally(() => setIsLoading(false))
-  }
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchInitial(category, feedMode, sort)
-  }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    loadTopScouts(5)
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const handleFilterChange = (cat: CategoryFilter) => {
-    if (cat === category) return
-    setCategory(cat)
-    setItems([])
-    setOffset(0)
-    setHasMore(true)
-    fetchInitial(cat, feedMode, sort)
-  }
-  void handleFilterChange // kept for future category filter restore
-
-  const handleModeChange = (mode: FeedMode) => {
-    if (mode === feedMode) return
-    setFeedMode(mode)
-    setItems([])
-    setOffset(0)
-    setHasMore(true)
-    fetchInitial(category, mode, sort)
-  }
-
-  const handleSortChange = (srt: ArenaSort) => {
-    if (srt === sort) return
-    setSort(srt)
-    setItems([])
-    setOffset(0)
-    setHasMore(true)
-    fetchInitial(category, feedMode, srt)
-  }
+      .catch(() => { if (current) showToast('error', 'Не удалось загрузить ленту') })
+      .finally(() => { if (current) setIsLoading(false) })
+    return () => { current = false }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps -- query changes remount ArenaFeed
 
   const handleLoadMore = async () => {
     setLoadingMore(true)
     try {
-      const { items: more, hasMore: moreExists } = await loadPage(offset, category, sort, getFriendIds(), user?.id)
+      const { items: more, hasMore: moreExists } = await loadPage(offset, claimTypeFilter, thread, sort, friendIds, user?.id)
       setItems((prev) => [...prev, ...more])
       setOffset((prev) => prev + more.length)
       setHasMore(moreExists)
@@ -267,86 +196,52 @@ export function FeedPage() {
     })
   }
 
-  const visibleItems = claimTypeFilter === 'all'
-    ? items
-    : items.filter((item) => matchesClaimTypeFilter(item.meta, claimTypeFilter))
-
   return (
-    <div className="cork-shell">
-      {/* Main content */}
-      <main className="cork-main">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-4">
-          <h1 className="cork-head" style={{ marginBottom: 0 }}>Арена</h1>
-          {/* Mode toggle */}
-          <div className="cork-tabs">
+    <div className="cork-shell community-feed">
+        <header className="community-heading">
+          <div className="community-intro">
+            <h1 className="cork-head">Лента заявок</h1>
+            <p>Здесь делятся достижениями и находками. Поставьте корону или клоунский колпак и объясните свой выбор.</p>
+          </div>
+        </header>
+      <div className="cork-main">
+          <div className="source-line">
+          <div className="source-tabs" role="group" aria-label="Чьи заявки">
             {(['all', 'friends'] as FeedMode[]).map((mode) => (
               <button
                 key={mode}
                 type="button"
-                onClick={() => handleModeChange(mode)}
-                className={`cork-tab ${feedMode === mode ? 'active' : ''}`}
+                aria-pressed={feedMode === mode}
+                onClick={() => onModeChange(mode)}
+                className="source-choice"
               >
-                {mode === 'all' ? 'Все' : 'Друзья'}
+                {mode === 'all' ? 'Все заявки' : 'От друзей'}
               </button>
             ))}
           </div>
+          {feedMode === 'friends' && <Link to="/friends" className="community-link">Мои друзья ↗</Link>}
         </div>
 
-        {/* Sort tabs */}
-        <div className="flex flex-wrap gap-2 mb-3">
-          {SORT_TABS.map((t) => (
-            <button
-              key={t.value}
-              type="button"
-              onClick={() => handleSortChange(t.value)}
-              className="cork-tag"
-              style={sort === t.value ? {
-                background: 'var(--cork-brand)',
-                color: 'var(--cork-brand-ink)',
-                borderColor: 'var(--cork-brand)',
-              } : {}}
-            >
-              {t.label}
-            </button>
-          ))}
+        <div className="feed-toolbar">
+          <div className="feed-sort" role="group" aria-label="Сортировка">
+            {SORT_TABS.map((tab) => (
+              <button key={tab.value} type="button" aria-pressed={sort === tab.value} onClick={() => onSortChange(tab.value)}>
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          <label className="feed-type-filter">
+            <span>Тип заявки</span>
+            <select value={claimTypeFilter} onChange={(event) => handleClaimTypeFilterChange(parseClaimTypeFilter(event.target.value))}>
+              {CLAIM_TYPE_FILTER_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          </label>
         </div>
 
-          {/* Claim type filter */}
-          {items.length > 0 && (
-            <div className="mb-4">
-              <div className="text-xs font-medium mb-1.5" style={{ color: 'var(--cork-text-dim)' }}>
-                Фильтр по типу
-                {claimTypeFilter !== 'all' && (
-                  <> · {visibleItems.length} из {items.length}</>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {CLAIM_TYPE_FILTER_OPTIONS.map((opt) => {
-                  const active = opt.value === claimTypeFilter
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => handleClaimTypeFilterChange(opt.value)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs transition-colors"
-                      style={{
-                        borderRadius: 'var(--cork-radius-pill)',
-                        border: '1px solid',
-                        borderColor: active ? 'var(--cork-brand)' : 'var(--cork-border)',
-                        background: active ? 'var(--cork-surface-2)' : 'var(--cork-surface)',
-                        color: active ? 'var(--cork-brand)' : 'var(--cork-text-dim)',
-                        fontWeight: active ? 600 : 400,
-                      }}
-                    >
-                      <span>{opt.emoji}</span>
-                      <span>{opt.label}</span>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          )}
+        {thread && <button className="feed-active-thread" type="button" aria-label={`Снять фильтр по теме ${thread}`}
+          onClick={() => setSearchParams((prev) => { const next = new URLSearchParams(prev); next.delete('thread'); return next })}>
+          #{thread} <span aria-hidden="true">×</span>
+        </button>}
 
         {/* Create prompt */}
         {user && (
@@ -356,7 +251,7 @@ export function FeedPage() {
         )}
 
         {/* Feed items */}
-        {isLoading ? (
+        {(isLoading || (feedMode === 'friends' && friendsLoading && user)) ? (
           <div className="flex flex-col gap-3">
             {[1, 2, 3].map((i) => (
               <div key={i} className="cork-card cork-skeleton">
@@ -372,86 +267,17 @@ export function FeedPage() {
             ))}
           </div>
           ) : items.length === 0 ? (
-            <div className="cork-empty">
-              {feedMode === 'friends'
-                ? 'У вас пока нет друзей с заявками'
+            <div className="cork-empty community-empty">
+              {(thread || claimTypeFilter !== 'all') ? 'По этому фильтру пока нет заявок.' : feedMode === 'friends'
+                ? user ? 'В ленте друзей пока нет заявок.' : 'Войдите, чтобы видеть заявки своих друзей.'
                 : user ? 'Здесь вы судите заявки других. Чужих заявок пока нет.' : 'Заявок пока нет'}
-            </div>
-          ) : visibleItems.length === 0 ? (
-            <div className="cork-empty">
-              Нет заявок типа «{CLAIM_TYPE_FILTER_OPTIONS.find(o => o.value === claimTypeFilter)?.label ?? ''}» среди загруженных.
+              {feedMode === 'friends' && <Link className="cork-link" to={user ? '/friends' : '/login'} state={{ returnTo: '/feed?source=friends' }}>{user ? 'Открыть список друзей' : 'Войти'}</Link>}
             </div>
         ) : (
           <div className="flex flex-col gap-3">
-            {visibleItems.map((item) => {
-              const claimMeta = claimMetaFromAchievementMeta(item.meta)
-              return (
-              <div key={item.id} className="cork-card">
-                <div className="flex gap-3">
-                  {/* Avatar */}
-                  <UserAvatar userId={item.userId} name={item.userName} avatar={item.userAvatar} />
-
-                  {/* Content */}
-                  <div className="flex-1 min-w-0">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <Link
-                          to={`/profile/${item.userId}`}
-                          className="cork-link"
-                          style={{ fontSize: '14px', fontWeight: 600 }}
-                        >
-                          {item.userName}
-                        </Link>
-                        <span className="cork-meta">·</span>
-                        <span className="cork-meta">{formatRelativeTime(item.createdAt)}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5 mt-0.5">
-                        <span className="cork-meta">{item.category}</span>
-                        <span className="cork-meta">· {formatAchievementDate(item.eventDate, item.year)}</span>
-                      </div>
-                      <ClaimBadge type={claimMeta.claimType!} subjectName={claimMeta.subjectName} thread={claimMeta.thread} className="mt-0.5" />
-                    </div>
-
-                    <h2 className="cork-title">{item.title}</h2>
-                    {shouldShowDescription(item.title, item.description) && (
-                      <p className="cork-desc">{item.description}</p>
-                    )}
-
-                    {item.proofType === 'url' && item.proofValue && (
-                      <a
-                        href={item.proofValue}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="cork-link"
-                        style={{ fontSize: '12px', marginTop: '8px', display: 'inline-block' }}
-                      >
-                        Доказательство →
-                      </a>
-                    )}
-                    {item.proofType === 'photo' && item.proofValue && (
-                      <img
-                        src={item.proofValue}
-                        alt="Доказательство"
-                        className="mt-2 h-28 w-auto object-cover"
-                        style={{ borderRadius: 'var(--cork-radius-btn)', border: '1px solid var(--cork-border-light)' }}
-                      />
-                    )}
-
-                    {/* Verdict bar + buttons — full width under content */}
-                    <div className="mt-3">
-                      <ReactionBar achievementId={item.id} disabled={!user} size="sm" />
-                    </div>
-
-                    {/* Comments */}
-                    <CommentSection
-                      achievementId={item.id}
-                      currentUserReaction={reactionByAchievement[item.id]?.myKind ?? null}
-                    />
-                  </div>
-                </div>
-              </div>
-            )
-            })}
+            {items.map((item) => (
+              <FeedClaimCard key={item.id} item={item} canVote={Boolean(user)} />
+            ))}
 
             {hasMore && (
               <div className="flex justify-center pt-2">
@@ -459,7 +285,7 @@ export function FeedPage() {
                   type="button"
                   onClick={handleLoadMore}
                   disabled={loadingMore}
-                  className="cork-btn-primary"
+                  className="cork-btn cork-btn-primary cork-load-more"
                 >
                   {loadingMore ? 'Загрузка...' : 'Загрузить ещё'}
                 </button>
@@ -467,46 +293,38 @@ export function FeedPage() {
             )}
           </div>
         )}
-      </main>
+      </div>
 
       {/* Sidebar */}
       <aside className="cork-sidebar">
         <div className="sticky top-24 space-y-6">
           {/* Budget */}
           {user && (
-            <div className="cork-panel">
-              <h3 className="cork-section-title">Бюджет</h3>
-              <BudgetWidget />
+            <div className="cork-panel feed-rail-panel">
+              <h3 className="feed-rail-title">Бюджет голосов</h3>
+              <BudgetWidget variant="feed" />
             </div>
           )}
 
           {/* Mini leaderboard */}
-          <div className="cork-panel">
-            <h3 className="cork-section-title">🔥 Топ скаутов</h3>
-            <div className="mt-2 space-y-2">
+          <div className="cork-panel feed-rail-panel">
+            <h3 className="feed-rail-title"><Link to="/leaderboard?board=scouts">Топ скаутов <span aria-hidden="true">↗</span></Link></h3>
+            <p className="rail-description">Авторы, чьи заявки собрали больше всего откликов.</p>
+            <div className="feed-scouts">
               {topScouts.length === 0 ? (
                 <p className="text-xs" style={{ color: 'var(--cork-text-mute)' }}>
                   Скаутов пока нет. Принеси первую заявку на суд.
                 </p>
               ) : (
-                topScouts.map((s) => (
-                  <div key={s.userId} className="flex items-center gap-2">
-                    {s.avatar ? (
-                      <img src={s.avatar} alt={s.userName} className="w-6 h-6 object-cover flex-shrink-0" style={{ borderRadius: 'var(--cork-radius-pill)', border: '1px solid var(--cork-border-light)' }} />
-                    ) : (
-                      <div className="w-6 h-6 flex items-center justify-center text-[10px] font-semibold flex-shrink-0" style={{ borderRadius: 'var(--cork-radius-pill)', background: 'var(--cork-surface-3)', color: 'var(--cork-brand)' }}>
-                        {getInitials(s.userName)}
-                      </div>
-                    )}
-                    <div className="flex-1 min-w-0">
-                      <Link to={`/profile/${s.userId}`} className="cork-link text-xs font-semibold truncate block">
-                        {s.userName}
-                      </Link>
-                      <span className="text-[10px]" style={{ color: 'var(--cork-text-mute)' }}>
-                        {s.scoutScore} очков · {s.submittedCount} принесено
-                      </span>
-                    </div>
-                  </div>
+                topScouts.map((scout, index) => (
+                  <Link key={scout.userId} to={`/profile/${scout.userId}`} className="feed-scout-row">
+                    <span className="feed-scout-rank" aria-label={`Место ${index + 1}`}>{index + 1}</span>
+                    <span className="feed-scout-avatar">
+                      {scout.avatar ? <img src={scout.avatar} alt="" /> : getInitials(scout.userName)}
+                    </span>
+                    <span className="feed-scout-name"><strong>{scout.userName}</strong><small>Заявок: {scout.submittedCount}</small></span>
+                    <span className="feed-scout-score" aria-label={`${scout.scoutScore} очков`}>{scout.scoutScore}<small>очки</small></span>
+                  </Link>
                 ))
               )}
             </div>

@@ -31,6 +31,7 @@ describe('useReactionsStore', () => {
   it('initial state', () => {
     const s = useReactionsStore.getState()
     expect(s.byAchievement).toEqual({})
+    expect(s.confirmedByAchievement).toEqual({})
     expect(s.budgetRemaining).toBe(10)
     expect(s.budgetSpent).toBe(0)
     expect(s.budgetLoaded).toBe(false)
@@ -49,6 +50,7 @@ describe('useReactionsStore', () => {
     await useReactionsStore.getState().loadForAchievements(['a1'], 'u1')
     const s = useReactionsStore.getState()
     expect(s.byAchievement['a1']).toEqual({ crowns: 1, clowns: 1, myKind: 'crown' })
+    expect(s.confirmedByAchievement['a1']).toEqual({ crowns: 1, clowns: 1, myKind: 'crown' })
   })
 
   it('loadBudget loads budget', async () => {
@@ -71,8 +73,30 @@ describe('useReactionsStore', () => {
     await useReactionsStore.getState().toggle('a1', 'crown')
     const s = useReactionsStore.getState()
     expect(s.byAchievement['a1']).toEqual({ crowns: 1, clowns: 0, myKind: 'crown' })
+    expect(s.confirmedByAchievement['a1']).toEqual({ crowns: 1, clowns: 0, myKind: 'crown' })
     expect(s.budgetRemaining).toBe(9)
     expect(s.budgetSpent).toBe(1)
+  })
+
+  it('keeps avatar verdict confirmed until the reaction request succeeds', async () => {
+    let resolveRequest!: (value: unknown) => void
+    mockSupabase.rpc.mockReturnValueOnce(new Promise((resolve) => {
+      resolveRequest = resolve
+    }))
+    useReactionsStore.setState({
+      byAchievement: { a1: { crowns: 1, clowns: 1, myKind: null } },
+      confirmedByAchievement: { a1: { crowns: 1, clowns: 1, myKind: null } },
+    })
+
+    const request = useReactionsStore.getState().toggle('a1', 'crown')
+
+    expect(useReactionsStore.getState().byAchievement.a1).toEqual({ crowns: 2, clowns: 1, myKind: 'crown' })
+    expect(useReactionsStore.getState().confirmedByAchievement.a1).toEqual({ crowns: 1, clowns: 1, myKind: null })
+
+    resolveRequest({ data: { kind: 'crown', spent: 1, remaining: 9 }, error: null })
+    await request
+
+    expect(useReactionsStore.getState().confirmedByAchievement.a1).toEqual({ crowns: 2, clowns: 1, myKind: 'crown' })
   })
 
   it('toggle crown off removes reaction', async () => {
@@ -110,6 +134,7 @@ describe('useReactionsStore', () => {
   it('toggle rollback on error', async () => {
     useReactionsStore.setState({
       byAchievement: { a1: { crowns: 0, clowns: 0, myKind: null } },
+      confirmedByAchievement: { a1: { crowns: 0, clowns: 0, myKind: null } },
       budgetRemaining: 10,
       budgetSpent: 0,
     })
@@ -120,6 +145,7 @@ describe('useReactionsStore', () => {
     await useReactionsStore.getState().toggle('a1', 'crown')
     const s = useReactionsStore.getState()
     expect(s.byAchievement['a1'].myKind).toBeNull()
+    expect(s.confirmedByAchievement['a1'].myKind).toBeNull()
     expect(s.budgetRemaining).toBe(10)
     expect(s.budgetSpent).toBe(0)
   })
@@ -157,6 +183,7 @@ describe('useReactionsStore', () => {
     useReactionsStore.getState().reset()
     const s = useReactionsStore.getState()
     expect(s.byAchievement).toEqual({})
+    expect(s.confirmedByAchievement).toEqual({})
     expect(s.budgetRemaining).toBe(10)
     expect(s.budgetSpent).toBe(0)
   })

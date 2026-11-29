@@ -3,7 +3,7 @@ import { useReactionsStore } from '@/entities/reactions'
 import { useAuthStore } from '@/entities/auth'
 
 interface BudgetWidgetProps {
-  variant?: 'compact' | 'full'
+  variant?: 'compact' | 'full' | 'feed'
 }
 
 export function BudgetWidget({ variant = 'compact' }: BudgetWidgetProps) {
@@ -19,6 +19,18 @@ export function BudgetWidget({ variant = 'compact' }: BudgetWidgetProps) {
   }, [token, loaded, loadBudget])
 
   if (!token) return null
+
+  if (variant === 'feed') {
+    return (
+      <div className="feed-vote-budget">
+        <div className="feed-budget-balance"><strong>{loaded ? remaining : '…'}</strong><span>/ 10 голосов</span></div>
+        <div className="feed-budget-crystals" aria-hidden="true">
+          {Array.from({ length: 10 }, (_, i) => <i key={i} data-filled={loaded && i < remaining} />)}
+        </div>
+        <small>Обновление в понедельник</small>
+      </div>
+    )
+  }
 
   const lowStyle =
     remaining === 0

@@ -1,4 +1,6 @@
 export { FeedList } from './FeedList'
+export { FeedClaimCard } from './FeedClaimCard'
+export type { FeedClaimCardItem } from './FeedClaimCard'
 export { Modal } from './Modal'
 export { useModal } from './useModal'
 export { CreateSessionForm } from './CreateSessionForm'

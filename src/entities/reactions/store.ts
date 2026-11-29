@@ -61,6 +61,7 @@ interface ProfileScore {
 
 interface ReactionsState {
   byAchievement: Record<string, ReactionAggregate>
+  confirmedByAchievement: Record<string, ReactionAggregate>
   userScores: Record<string, ProfileScore>
   pending: Set<string>
   budgetRemaining: number
@@ -77,6 +78,7 @@ const EMPTY: ReactionAggregate = { crowns: 0, clowns: 0, myKind: null }
 
 export const useReactionsStore = create<ReactionsState>((set, get) => ({
   byAchievement: {},
+  confirmedByAchievement: {},
   userScores: {},
   pending: new Set(),
   budgetRemaining: 10,
@@ -105,7 +107,10 @@ export const useReactionsStore = create<ReactionsState>((set, get) => ({
       else if (r.kind === 'clown') agg.clowns += 1
       if (myUserId && r.user_id === myUserId) agg.myKind = r.kind
     }
-    set((s) => ({ byAchievement: { ...s.byAchievement, ...next } }))
+    set((s) => ({
+      byAchievement: { ...s.byAchievement, ...next },
+      confirmedByAchievement: { ...s.confirmedByAchievement, ...next },
+    }))
   },
 
   toggle: async (achievementId, kind) => {
@@ -150,8 +155,17 @@ export const useReactionsStore = create<ReactionsState>((set, get) => ({
       return
     }
 
+    const confirmed = get().byAchievement[achievementId] ?? optimistic
+    set((s) => ({
+      confirmedByAchievement: { ...s.confirmedByAchievement, [achievementId]: confirmed },
+    }))
+
     if (isRpcReactionResult(data)) {
-      set({ budgetRemaining: data.remaining, budgetSpent: data.spent, budgetLoaded: true })
+      set({
+        budgetRemaining: data.remaining,
+        budgetSpent: data.spent,
+        budgetLoaded: true,
+      })
     }
   },
 
@@ -180,6 +194,7 @@ export const useReactionsStore = create<ReactionsState>((set, get) => ({
   reset: () =>
     set({
       byAchievement: {},
+      confirmedByAchievement: {},
       userScores: {},
       pending: new Set(),
       budgetRemaining: 10,

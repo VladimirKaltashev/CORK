@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { useChallengesStore, type ChallengeStats } from '@/entities/challenges'
+import { useEffect, useMemo } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { ShineIcon } from '@/shared/ui/Icon'
+import { challengeAwards, useChallengesStore, type ChallengeStats } from '@/entities/challenges'
 import { useAuthStore } from '@/entities/auth'
 import type { Challenge } from '@/shared/types'
 
@@ -11,7 +12,7 @@ function formatTimer(startsAt: string, endsAt: string, status: string): { label:
 
   if (status === 'active') {
     const diff = end - now
-    if (diff <= 0) return { label: 'Завершён', urgent: false, icon: 'clock' }
+    if (diff <= 0) return { label: 'Плановый срок прошёл', urgent: false, icon: 'clock' }
     const days = Math.floor(diff / 86400000)
     const hours = Math.floor((diff % 86400000) / 3600000)
     return { label: `Осталось ${days}д ${hours}ч`, urgent: days < 2, icon: 'clock' }
@@ -29,26 +30,12 @@ function formatTimer(startsAt: string, endsAt: string, status: string): { label:
 
 function getStatusTag(status: string): { text: string; className: string } {
   switch (status) {
-    case 'active': return { text: 'active', className: 'cork-tag--active' }
-    case 'scheduled': return { text: 'upcoming', className: 'cork-tag--upcoming' }
-    case 'completed': return { text: 'completed', className: 'cork-tag--done' }
-    case 'archived': return { text: 'archived', className: 'cork-tag--done' }
+    case 'active': return { text: 'Активен', className: 'cork-tag--active' }
+    case 'scheduled': return { text: 'Предстоит', className: 'cork-tag--upcoming' }
+    case 'completed': return { text: 'Завершён', className: 'cork-tag--done' }
+    case 'archived': return { text: 'В архиве', className: 'cork-tag--done' }
     default: return { text: status, className: '' }
   }
-}
-
-function getAwardTags(config: Record<string, unknown>): { icon: string; label: string }[] {
-  const awards = config.awards as string[] | undefined
-  if (!awards || awards.length === 0) return []
-  const map: Record<string, { icon: string; label: string }> = {
-    king: { icon: '👑', label: 'king' },
-    clown: { icon: '🤡', label: 'clown' },
-    finder: { icon: '🔍', label: 'finder' },
-    best_comment: { icon: '💬', label: 'argument' },
-    most_controversial: { icon: '🔥', label: 'controversy' },
-    participant: { icon: '🎖', label: 'participant' },
-  }
-  return awards.map((a) => map[a] ?? { icon: '', label: a })
 }
 
 function getActionLabel(status: Challenge['status']): string {
@@ -77,21 +64,28 @@ function ChallengeMeta({ challenge, stats }: { challenge: Challenge; stats: Chal
 
 function ChallengeCard({ challenge, stats }: { challenge: Challenge; stats: ChallengeStats }) {
   const statusTag = getStatusTag(challenge.status)
-  const awardTags = getAwardTags(challenge.config)
+  const awards = challenge.config.awards as string[] | undefined
+  const start = new Date(challenge.startsAt)
+
+  const [params] = useSearchParams()
+  const listState = { challengeListSearch: params.toString() }
 
   return (
     <article className="challenge-card">
       <div className="challenge-card__top">
-        <div className="challenge-card__icon">🏆</div>
+        <time className="world-date" dateTime={challenge.startsAt}>
+          <b>{start.getDate()}</b>
+          <small>{start.toLocaleDateString('ru-RU', { month: 'short' })}</small>
+        </time>
         <div className="challenge-card__body">
           <div className="challenge-card__tags">
             <span className={`cork-tag ${statusTag.className}`}>{statusTag.text}</span>
-            {awardTags.map((tag) => (
-              <span key={tag.label} className="cork-tag">{tag.icon} {tag.label}</span>
+            {awards?.map((award) => (
+              <span key={award} className="cork-tag">{challengeAwards[award]?.label ?? award}</span>
             ))}
           </div>
           <h2 className="cork-title">
-            <Link to={`/challenges/${challenge.id}`}>{challenge.title}</Link>
+            <Link to={`/challenges/${challenge.id}`} state={listState}>{challenge.title}</Link>
           </h2>
           <p className="cork-desc">{challenge.description}</p>
         </div>
@@ -99,7 +93,7 @@ function ChallengeCard({ challenge, stats }: { challenge: Challenge; stats: Chal
 
       <div className="challenge-card__footer">
         <ChallengeMeta challenge={challenge} stats={stats} />
-        <Link to={`/challenges/${challenge.id}`} className="cork-btn cork-btn-primary">
+        <Link to={`/challenges/${challenge.id}`} state={listState} className="cork-btn cork-btn-primary">
           {getActionLabel(challenge.status)}
         </Link>
       </div>
@@ -114,9 +108,9 @@ function RankHubCard({ isLoggedIn }: { isLoggedIn: boolean }) {
     return (
       <div className="rank-card rank-card--compact">
         <div className="rank-card__top">
-          <span className="rank-card__icon">⚪</span>
+          <span className="rank-card__icon"><ShineIcon /></span>
           <div className="rank-card__body">
-            <div className="rank-card__eyebrow">CORK Rank</div>
+            <div className="rank-card__eyebrow">Ранг судьи</div>
             <div className="rank-card__title">Гость</div>
           </div>
         </div>
@@ -128,9 +122,9 @@ function RankHubCard({ isLoggedIn }: { isLoggedIn: boolean }) {
   return (
     <div className="rank-card rank-card--compact">
       <div className="rank-card__top">
-        <span className="rank-card__icon">{rank.icon}</span>
+        <span className="rank-card__icon"><ShineIcon /></span>
         <div className="rank-card__body">
-          <div className="rank-card__eyebrow">CORK Rank</div>
+          <div className="rank-card__eyebrow">Ранг судьи</div>
           <div className="rank-card__title">{rank.displayTier}</div>
         </div>
         <div className="rank-card__score">
@@ -144,7 +138,7 @@ function RankHubCard({ isLoggedIn }: { isLoggedIn: boolean }) {
       <div className="rank-card__foot">
         <span>{rank.isMaxTier ? 'макс. ранг' : `до ${rank.nextTier}: ${rank.remainingToNext}`}</span>
         <span>голос ×{rank.votePower}</span>
-        <span>{rank.canPropose ? 'proposal unlocked' : 'proposal с Silver'}</span>
+        <span>{rank.canPropose ? 'Предложения открыты' : 'Предложения с Silver'}</span>
       </div>
     </div>
   )
@@ -162,7 +156,6 @@ export function ChallengesPage() {
     isLoading,
     error,
     loadChallenges,
-    expertTier,
     loadExpertTier,
   } = useChallengesStore()
   const user = useAuthStore((s) => s.user)
@@ -175,7 +168,15 @@ export function ChallengesPage() {
     if (user?.id) loadExpertTier(user.id)
   }, [user?.id, loadExpertTier])
 
-  const [activeTab, setActiveTab] = useState<Tab>('Все')
+  const [params, setParams] = useSearchParams()
+  const statuses = ['all', 'active', 'scheduled', 'completed'] as const
+  const activeTab: Tab = TABS[statuses.findIndex(status => status === params.get('status'))] ?? 'Все'
+  const setActiveTab = (tab: Tab) => setParams(previous => {
+    const next = new URLSearchParams(previous)
+    if (tab === 'Все') next.delete('status')
+    else next.set('status', statuses[TABS.indexOf(tab)])
+    return next
+  })
 
   const visible = useMemo(() => {
     switch (activeTab) {
@@ -192,12 +193,12 @@ export function ChallengesPage() {
   return (
     <div className="cork-page">
       <div className="cork-shell">
-        <main className="cork-main">
+        <div className="cork-main">
           <div className="challenge-hub-head">
             <div>
               <h1 className="cork-head" style={{ marginBottom: 6 }}>Челленджи</h1>
               <p>
-                Временные арены CORK: принеси claim, собери вердикт, забери роль короля, скаута или автора лучшего аргумента.
+                Выбери челлендж, прочитай правила и подай заявку до окончания голосования.
               </p>
             </div>
             <RankHubCard isLoggedIn={!!user} />
@@ -209,24 +210,14 @@ export function ChallengesPage() {
                 <button
                   key={tab}
                   className={`cork-tab${activeTab === tab ? ' active' : ''}`}
+                  aria-pressed={activeTab === tab}
                   onClick={() => setActiveTab(tab)}
                 >
                   {tab}
                 </button>
               ))}
             </div>
-            <div className="challenge-proposal-gate">
-              <button
-                className="cork-btn cork-btn-primary"
-                disabled={!expertTier.canPropose}
-                title={expertTier.canPropose ? 'Форма предложений будет следующим шагом' : 'Только эксперты Silver+'}
-              >
-                + Предложить челлендж
-              </button>
-              {!expertTier.canPropose && user && (
-                <span>Откроется с Silver: ещё {expertTier.remainingToNext} реакций</span>
-              )}
-            </div>
+
           </div>
 
           {isLoading && (
@@ -243,7 +234,7 @@ export function ChallengesPage() {
 
           {error && !isLoading && (
             <div className="cork-empty">
-              <b>⚠️</b>
+
               {error}
               <br />
               <button className="cork-btn" style={{ marginTop: 12 }} onClick={loadChallenges}>Повторить</button>
@@ -252,7 +243,7 @@ export function ChallengesPage() {
 
           {!isLoading && !error && visible.length === 0 && (
             <div className="cork-empty">
-              <b>🏆</b>
+
               Нет челленджей
             </div>
           )}
@@ -264,7 +255,7 @@ export function ChallengesPage() {
                   {activeChallenges.length > 0 && (
                     <section className="challenge-section">
                       <div className="cork-section-title">
-                        🔥 Активные
+                        Активные
                         <span className="count">{activeChallenges.length}</span>
                       </div>
                       {activeChallenges.map((challenge) => (
@@ -275,7 +266,7 @@ export function ChallengesPage() {
                   {upcomingChallenges.length > 0 && (
                     <section className="challenge-section">
                       <div className="cork-section-title">
-                        📅 Предстоящие
+                        Предстоящие
                         <span className="count">{upcomingChallenges.length}</span>
                       </div>
                       {upcomingChallenges.map((challenge) => (
@@ -286,7 +277,7 @@ export function ChallengesPage() {
                   {completedChallenges.length > 0 && (
                     <section className="challenge-section">
                       <div className="cork-section-title">
-                        ✅ Завершённые
+                        Завершённые
                         <span className="count">{completedChallenges.length}</span>
                       </div>
                       {completedChallenges.map((challenge) => (
@@ -304,7 +295,7 @@ export function ChallengesPage() {
               )}
             </>
           )}
-        </main>
+        </div>
       </div>
     </div>
   )

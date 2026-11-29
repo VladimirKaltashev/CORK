@@ -56,14 +56,12 @@ interface AchievementCardProps {
   achievement: Achievement
   showModerationStatus?: boolean
   showModerationActions?: boolean
-  reactionBarCompact?: boolean
 }
 
 export function AchievementCard({
   achievement,
   showModerationStatus = true,
   showModerationActions = false,
-  reactionBarCompact = true,
 }: AchievementCardProps) {
   const meta = CATEGORY_META[achievement.category]
   const { user } = useAuthStore()
@@ -118,7 +116,7 @@ export function AchievementCard({
             )}
             {showModerationStatus && <StatusBadge status={achievement.status} />}
           </div>
-          <ClaimBadge type={claim.type} subjectName={claim.subjectName} thread={claim.thread} className="mb-1" />
+          <ClaimBadge feed type={claim.type} subjectName={claim.subjectName} thread={claim.thread} className="mb-1" />
           <p className="font-semibold m-0" style={{ color: 'var(--cork-text)' }}>{achievement.title}</p>
           {descTruncated && (
             <p className="text-sm mt-0.5 m-0" style={{ color: 'var(--cork-text-dim)' }}>{descTruncated}</p>
@@ -144,9 +142,9 @@ export function AchievementCard({
               </>
             )}
             {isLiveClaim && (
-                <div className="ml-auto">
-                <ReactionBar achievementId={achievement.id} disabled={!user} size="sm" compact={reactionBarCompact} isOwner={isOwner} />
-                </div>
+              <div className="w-full min-w-0">
+                <ReactionBar achievementId={achievement.id} disabled={!user} isOwner={isOwner} />
+              </div>
             )}
           </div>
 

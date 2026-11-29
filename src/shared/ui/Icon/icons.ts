@@ -1,5 +1,4 @@
-export { default as CrownIcon } from '@/assets/icons/crown.svg?react'
-export { default as ClownIcon } from '@/assets/icons/clown.svg?react'
+export { CrownMarkIcon as CrownIcon, ClownHatIcon as ClownIcon } from './ReactionIcons'
 export { default as CheckIcon } from '@/assets/icons/check.svg?react'
 export { default as BooksIcon } from '@/assets/icons/books.svg?react'
 export { default as PaletteIcon } from '@/assets/icons/palette.svg?react'

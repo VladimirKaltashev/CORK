@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { useChallengesStore, type EntryWithProfile } from '@/entities/challenges'
+import { Link, useLocation, useParams } from 'react-router-dom'
+import { CupIcon, ShineIcon } from '@/shared/ui/Icon'
+import { challengeAwards, useChallengesStore, type EntryWithProfile } from '@/entities/challenges'
 import { isClaimVisibleInChallenge, buildOwnClaimsStats } from '@/entities/claims'
 import { getThresholds, getExpertProgress, type ExpertProgress } from '@/shared/lib/expert'
 import { useAuthStore } from '@/entities/auth'
@@ -12,15 +13,6 @@ import { showToast } from '@/shared/lib/toast'
 import type { Achievement, AchievementStatus } from '@/shared/types'
 import { AddAchievementModal } from '@/features/profile/AddAchievementModal'
 
-const AWARD_ICONS: Record<string, { icon: string; desc: string; label: string }> = {
-  king: { icon: '👑', label: 'Король', desc: 'Победитель арены' },
-  clown: { icon: '🤡', label: 'Клоун', desc: 'Самая клоунская заявка' },
-  finder: { icon: '🔍', label: 'Скаут', desc: 'Лучший первооткрыватель' },
-  best_comment: { icon: '💬', label: 'Аргумент', desc: 'Лучший аргумент суда' },
-  most_controversial: { icon: '🔥', label: 'Спорно', desc: 'Самая спорная заявка' },
-  participant: { icon: '🎖', label: 'Участник', desc: 'Отметка участника' },
-}
-
 const TABS = ['Заявки', 'Лидерборд', 'Правила', 'Награды'] as const
 type DetailTab = typeof TABS[number]
 
@@ -31,7 +23,7 @@ function formatTimer(startsAt: string, endsAt: string, status: string): string {
 
   if (status === 'active') {
     const diff = end - now
-    if (diff <= 0) return 'Завершён'
+    if (diff <= 0) return 'Плановый срок прошёл'
     const d = Math.floor(diff / 86400000)
     const h = Math.floor((diff % 86400000) / 3600000)
     const m = Math.floor((diff % 3600000) / 60000)
@@ -101,9 +93,9 @@ function MyStatusCard({
       {rank && (
         <>
           <div className="rank-card__top">
-            <span className="rank-card__icon">{rank.icon}</span>
+            <span className="rank-card__icon"><ShineIcon /></span>
             <div className="rank-card__body">
-              <div className="rank-card__eyebrow">CORK Rank</div>
+              <div className="rank-card__eyebrow">Ранг судьи</div>
               <div className="rank-card__title">{rank.displayTier}</div>
             </div>
           </div>
@@ -135,6 +127,8 @@ function MyStatusCard({
 }
 
 export function ChallengeDetailPage() {
+  const { state } = useLocation()
+  const listUrl = { pathname: '/challenges', search: state?.challengeListSearch || '' }
   const { id } = useParams<{ id: string }>()
   const { detail, entries, awards, isDetailLoading, detailError, loadDetail } = useChallengesStore()
   const user = useAuthStore((s) => s.user)
@@ -270,10 +264,10 @@ export function ChallengeDetailPage() {
     return (
       <div className="cork-page">
         <div className="cork-shell">
-          <main className="cork-main">
+          <div className="cork-main">
             <div className="cork-skeleton" style={{ height: 40, width: 200, marginBottom: 16 }} />
             <div className="cork-skeleton" style={{ height: 300 }} />
-          </main>
+          </div>
         </div>
       </div>
     )
@@ -283,14 +277,14 @@ export function ChallengeDetailPage() {
     return (
       <div className="cork-page">
         <div className="cork-shell">
-          <main className="cork-main">
+          <div className="cork-main">
             <div className="cork-empty">
-              <b>⚠️</b>
+              <b>!</b>
               {detailError ?? 'Челлендж не найден'}
               <br />
-              <Link to="/challenges" className="cork-btn" style={{ marginTop: 12, display: 'inline-flex' }}>← К списку</Link>
+              <Link to={listUrl} className="cork-btn" style={{ marginTop: 12, display: 'inline-flex' }}>← К списку</Link>
             </div>
-          </main>
+          </div>
         </div>
       </div>
     )
@@ -317,8 +311,8 @@ export function ChallengeDetailPage() {
   return (
     <div className="cork-page">
       <div className="cork-shell">
-        <main className="cork-main">
-          <Link to="/challenges" className="back-link">
+        <div className="cork-main">
+          <Link to={listUrl} className="back-link">
             <svg className="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M12 4l-6 6 6 6" />
             </svg>
@@ -329,19 +323,19 @@ export function ChallengeDetailPage() {
             <div>
               <section className="challenge-hero challenge-hero--arena">
                 <div className="challenge-hero__top">
-                  <div className="challenge-hero__icon">🏆</div>
+                  <div className="challenge-hero__icon"><CupIcon /></div>
                   <div className="challenge-hero__body">
                     <div className="challenge-card__tags" style={{ marginBottom: 8 }}>
                       <span className={`cork-tag ${statusInfo.className}`}>{statusInfo.text}</span>
                       {awardsList?.map((award) => (
                         <span key={award} className="cork-tag">
-                          {AWARD_ICONS[award]?.icon ?? ''} {AWARD_ICONS[award]?.label ?? award}
+                          {challengeAwards[award]?.label ?? award}
                         </span>
                       ))}
                     </div>
                     <h1 style={{ margin: 0, fontSize: 28 }}>{detail.title}</h1>
                     <div className="challenge-hero__meta">
-                      <span>🗓 {formatDate(detail.startsAt)} — {formatDate(detail.endsAt)}</span>
+                      <span>{formatDate(detail.startsAt)} — {formatDate(detail.endsAt)}</span>
                       <span>организатор <strong style={{ color: 'var(--cork-brand)' }}>@{detail.createdBy.slice(0, 8)}</strong></span>
                     </div>
                   </div>
@@ -387,7 +381,7 @@ export function ChallengeDetailPage() {
                 <section>
                   {orderedVisibleClaims.length === 0 ? (
                     <div className="cork-empty" style={{ marginBottom: 16 }}>
-                      <b>🏆</b>
+                      <b><CupIcon /></b>
                       У этого челленджа пока нет заявок.
                       <br />
                       Можно быть первым: принеси claim на суд.
@@ -409,7 +403,6 @@ export function ChallengeDetailPage() {
                           key={achievement.id}
                           achievement={achievement}
                           showModerationStatus={false}
-                          reactionBarCompact={false}
                         />
                       ))}
                     </div>
@@ -463,10 +456,10 @@ export function ChallengeDetailPage() {
                   </div>
                   {awardsList?.map((award) => (
                     <div key={award} className="award-row">
-                      <div className="award-row__badge">{AWARD_ICONS[award]?.icon ?? ''}</div>
+                      <div className="award-row__badge"><ShineIcon /></div>
                       <div className="award-row__body">
-                        <div className="award-row__title">{AWARD_ICONS[award]?.label ?? award}</div>
-                        <div className="award-row__user">{AWARD_ICONS[award]?.desc ?? ''}</div>
+                        <div className="award-row__title">{challengeAwards[award]?.label ?? award}</div>
+                        <div className="award-row__user">{challengeAwards[award]?.desc ?? ''}</div>
                       </div>
                     </div>
                   ))}
@@ -478,9 +471,9 @@ export function ChallengeDetailPage() {
                       </div>
                       {awards.map((award) => (
                         <div key={award.id} className="award-row">
-                          <div className="award-row__badge">{AWARD_ICONS[award.awardType]?.icon ?? ''}</div>
+                          <div className="award-row__badge"><ShineIcon /></div>
                           <div className="award-row__body">
-                            <div className="award-row__title">{AWARD_ICONS[award.awardType]?.label ?? award.awardType}</div>
+                            <div className="award-row__title">{challengeAwards[award.awardType]?.label ?? award.awardType}</div>
                             <div className="award-row__user">@{award.userName}</div>
                           </div>
                         </div>
@@ -528,10 +521,10 @@ export function ChallengeDetailPage() {
                 <div className="sidebar-block">
                   <h4>Награды</h4>
                   {awardsList.map((award) => {
-                    const info = AWARD_ICONS[award]
+                    const info = challengeAwards[award]
                     return (
                       <div key={award} className="challenge-award-mini">
-                        <span>{info?.icon ?? ''}</span>
+                        <span><ShineIcon /></span>
                         <div>
                           <b>{info?.label ?? award}</b>
                           <small>{info?.desc ?? ''}</small>
@@ -543,11 +536,11 @@ export function ChallengeDetailPage() {
               )}
             </aside>
           </div>
-        </main>
+        </div>
       </div>
 
       {claimComposerOpen && (
-        <AddAchievementModal
+        <AddAchievementModal feed
           onClose={() => setClaimComposerOpen(false)}
           challengeId={detail.id}
           challengeTitle={detail.title}

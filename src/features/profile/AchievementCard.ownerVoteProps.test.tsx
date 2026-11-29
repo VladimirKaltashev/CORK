@@ -83,11 +83,10 @@ describe('AchievementCard owner-vote prevention wiring', () => {
       createdAt: '2026-06-21T00:00:00Z',
     }
 
-    render(<AchievementCard achievement={achievement} reactionBarCompact={false} />)
+    render(<AchievementCard achievement={achievement} />)
     expect(mockReactionBar).toHaveBeenCalled()
     const lastCall = mockReactionBar.mock.calls[mockReactionBar.mock.calls.length - 1]?.[0]
     expect(lastCall.isOwner).toBe(true)
-    expect(lastCall.compact).toBe(false)
   })
 
   it('passes isOwner=false to ReactionBar for other users claim', () => {
@@ -108,7 +107,7 @@ describe('AchievementCard owner-vote prevention wiring', () => {
       createdAt: '2026-06-21T00:00:00Z',
     }
 
-    render(<AchievementCard achievement={achievement} reactionBarCompact={false} />)
+    render(<AchievementCard achievement={achievement} />)
     const lastCall = mockReactionBar.mock.calls[mockReactionBar.mock.calls.length - 1]?.[0]
     expect(lastCall.isOwner).toBe(false)
   })

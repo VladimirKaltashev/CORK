@@ -1,2 +1,6 @@
 export { ReactionBar } from './ReactionBar'
 export { BudgetWidget } from './BudgetWidget'
+export { VerdictAvatar } from './VerdictAvatar'
+export type { AvatarRenderProfile, VerdictAvatarAnchors } from './VerdictAvatar'
+export { getVerdictAvatarState } from './verdictState'
+export type { VerdictAvatarState } from './verdictState'
