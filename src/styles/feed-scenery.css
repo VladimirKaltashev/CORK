@@ -1,0 +1,171 @@
+/* Feed navigation and theme materials. */
+[data-cork-world] {
+  --feed-city: url('../assets/worlds/acid-city.jpg');
+}
+[data-cork-world] .cork-header { z-index: 40; }
+[data-cork-world] .cork-header__inner { max-width: 1240px; height: 66px; }
+[data-cork-world] .cork-header__brand { display: inline-flex; align-items: center; gap: 10px; }
+[data-cork-world] .cork-header__brand span { font: 900 25px/1 system-ui, sans-serif; letter-spacing: -.055em; color: var(--cork-text); }
+.feed-primary-nav, .feed-bottom-nav { display: flex; align-items: center; }
+.feed-primary-nav a, .feed-bottom-nav a {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  font-size: 13px; line-height: 1.15; font-weight: 650; text-decoration: none;
+  color: var(--cork-text-dim);
+}
+.feed-primary-nav svg, .feed-bottom-nav svg { width: 17px; height: 17px; flex: none; }
+.feed-primary-nav a { padding: 10px 14px; }
+.feed-primary-nav a:hover, .feed-bottom-nav a:hover { color: var(--cork-text); }
+.feed-primary-nav a[aria-current], .feed-bottom-nav a[aria-current] { color: var(--cork-text); }
+.feed-bottom-nav { display: none; }
+.feed-action-label { font-size: 12px; font-weight: 650; }
+[data-cork-world] .cork-header__actions :is(.cork-icon-btn,.cork-create-btn) { display: inline-flex; width: auto; gap: 6px; padding: 0 11px; }
+[data-cork-world] .cork-header__actions .cork-create-btn { color: var(--cork-brand-ink); }
+[data-cork-world] .cork-header__mobile { display: none; }
+[data-cork-world] .cork-arena-heading { overflow: hidden; }
+[data-cork-world] .cork-arena-heading .cork-layout-picker select { color-scheme: dark; }
+[data-cork-world] .cork-shell { width: 100%; }
+[data-cork-world] .cork-feed-card__meta { font-size: 11px; }
+[data-cork-world] .cork-feed-card__handle { color: var(--feed-accent-text); }
+[data-cork-world] .feed-meter-empty {
+  display: grid; place-items: center; background: var(--cork-bg); color: var(--cork-text-dim);
+  font-size: 10px; font-weight: 650; letter-spacing: .04em;
+}
+@media (max-width: 760px) {
+  [data-cork-world] .cork-header__inner { height: 55px; padding-inline: 14px; gap: 6px; }
+  [data-cork-world] .cork-header__actions { display: flex; gap: 6px; }
+  [data-cork-world] .cork-header__actions .cork-nav-link { display: none; }
+  .feed-primary-nav, .feed-action-label { display: none; }
+  [data-cork-world] .cork-header__actions :is(.cork-icon-btn,.cork-create-btn) { width: 38px; justify-content: center; padding: 0; }
+  .feed-bottom-nav {
+    display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); position: fixed;
+    inset: auto 0 0; z-index: 35; padding: 3px 7px max(4px,env(safe-area-inset-bottom));
+    background: var(--cork-backdrop); backdrop-filter: blur(16px); border-top: 1px solid var(--feed-edge);
+  }
+  .feed-bottom-nav a { flex-direction: column; gap: 4px; min-height: 48px; font-size: 10px; }
+  .feed-bottom-nav a[aria-current] { color: var(--feed-accent-text); background: var(--cork-glow); }
+  [data-cork-world] > main { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+}
+
+/* Obsidian — fractured stone, with a dark reading area between the outcrops. */
+[data-theme="obsidian"] [data-cork-world] {
+  --cork-bg: #0c080f; --cork-surface: #1b111c; --cork-surface-2: #281728;
+  --cork-border: #593447; --cork-frame: #aa2452; --feed-edge: #98556f;
+  --cork-glow: #a02b582a; --cork-backdrop: #130c17f5;
+  background-image: radial-gradient(ellipse at 90% 12%, #4a20364d, transparent 50rem), radial-gradient(ellipse at 8% 2%, #42235255, transparent 34rem) !important;
+}
+[data-theme="obsidian"] [data-cork-world] .cork-header {
+  background: linear-gradient(110deg,#181317,#2c1e27 54%,#171216);
+  border-bottom: 1px solid #86405b; box-shadow: 0 6px 22px #070409aa;
+}
+[data-theme="obsidian"] .feed-brand-mark {
+  width: 25px; height: 31px; background: var(--feed-facet); clip-path: polygon(51% 0,93% 31%,83% 72%,49% 100%,8% 66%,3% 32%);
+}
+[data-theme="obsidian"] .feed-primary-nav {
+  background: #170e18b8; border: 1px solid #563043; border-radius: 8px; padding: 2px;
+}
+[data-theme="obsidian"] .feed-primary-nav a[aria-current] {
+  border-radius: 5px; background: linear-gradient(160deg,#693044,#3b1a33);
+  box-shadow: inset 0 1px #cf81994d;
+}
+/* Acid — city panorama, inset CRT portrait, signal strips and a brushed console. */
+[data-theme="acid"] [data-cork-world] {
+  --cork-bg:#080f10; --cork-surface:#111c1d; --cork-surface-2:#1a2829; --cork-surface-3:#273838;
+  --cork-text:#e5eee9; --cork-text-dim:#b3c6c0; --cork-text-mute:#91aaa3;
+  --cork-brand:#7cd9ad; --cork-brand-hover:#b6eed0; --cork-brand-2:#dca57e; --cork-brand-ink:#0b211b;
+  --cork-king:#8ad6b2; --cork-clown:#ddaa88; --cork-border:#3c5653; --cork-border-light:#283d3b;
+  --cork-frame:#6caa97; --feed-edge:#557c70; --feed-accent-text:#a0e9c5; --cork-glow:#87d5b21a; --cork-backdrop:#0b1717f5;
+  --feed-card-material:linear-gradient(142deg,#263432,#192626 30%,#121d20);
+  --feed-portrait-bg:radial-gradient(ellipse at 50% 60%,#19453b,#071b19 76%);
+  --feed-facet:linear-gradient(180deg,#a2d5c6 0%,#507e72 46%,#264b42 50%,#345b4f);
+  --cork-font-body: 'IBM Plex Mono',ui-monospace,monospace;
+
+}
+[data-theme="acid"]:has([data-cork-world]) body::after { opacity: .07; animation: none; }
+[data-theme="acid"] [data-cork-world] .cork-header {
+  background: linear-gradient(180deg,#20302df2,#101c1cf7 90%); border-bottom: 2px solid #47645a;
+  box-shadow: inset 0 1px #9ecfb329,0 4px 12px #0008;
+}
+[data-theme="acid"] [data-cork-world] .cork-header__brand span { color:#d2eae1; text-shadow:none; font: 800 24px/1 ui-monospace,monospace; }
+[data-theme="acid"] .feed-brand-mark {
+  width: 28px; height: 25px; border: 1px solid #5c947c; border-radius: 3px;
+  background: linear-gradient(45deg,transparent 42%,#a1e4bd 43% 58%,transparent 59%) 5px 5px / 8px 7px no-repeat,
+    linear-gradient(135deg,transparent 42%,#a1e4bd 43% 58%,transparent 59%) 5px 11px / 8px 7px no-repeat,
+    linear-gradient(#71a690,#71a690) 15px 17px / 7px 2px no-repeat,#0a1817;
+}
+[data-theme="acid"] .feed-primary-nav { align-self: stretch; margin-right: auto; margin-left: 20px; }
+[data-theme="acid"] .feed-primary-nav a { height: 100%; border-bottom: 3px solid transparent; font: 600 12px ui-monospace,monospace; }
+[data-theme="acid"] .feed-primary-nav a[aria-current] { background: linear-gradient(0deg,#7ab89b1c,transparent); border-color:#87c7a8; }
+[data-theme="acid"] [data-cork-world] .cork-arena-heading {
+  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "title picker" "modes modes";
+  align-items: end; gap: 18px; min-height: 174px; padding: 24px 22px 0;
+  background: linear-gradient(90deg,#061614d9,#08171773 46%,#07131120);
+  border: 1px solid #4f6a61; border-left: 4px solid #81bca2; box-shadow: inset 0 -1px #8cb7a04d, 0 6px 14px #04100d99;
+}
+[data-theme="acid"] .cork-arena-heading .cork-arena-sigil { display:none; }
+[data-theme="acid"] .cork-arena-heading .cork-head {
+  grid-area:title; color:#dfefdf; font: 750 clamp(36px,4.2vw,60px)/1 ui-monospace,monospace;
+  text-shadow: 0 2px 20px #06120d; letter-spacing: -.08em;
+}
+[data-theme="acid"] .cork-arena-heading .cork-layout-picker { grid-area: picker; color:#d0e5db; }
+[data-theme="acid"] .cork-arena-heading .cork-tabs { grid-area: modes; justify-self:start; padding:0; border:0; box-shadow:none; }
+[data-theme="acid"] .cork-arena-heading .cork-tab { border:0; border-bottom:2px solid transparent; padding:9px 17px; background:#102020eb; }
+[data-theme="acid"] .cork-arena-heading .cork-tab.active { border-bottom-color:#99dfb8; background:#233b33; color:#dcefe2 !important; box-shadow:none; }
+[data-theme="acid"] [data-cork-world] .cork-feed-card {
+  --cork-avatar-size: 168px;
+  border:1px solid #4c6760; border-left: 4px solid #526b62;
+  background: var(--feed-card-material); box-shadow: inset 0 1px #c6dec338, inset 0 -3px #101919, 0 5px 12px #0007;
+}
+[data-theme="acid"] [data-cork-world] .cork-feed-card::before,
+[data-theme="acid"] [data-cork-world] .cork-feed-card::after { content:none; }
+[data-theme="acid"] .cork-feed-card__content {
+  min-height: 118px; padding: 17px 18px 12px;
+  background: linear-gradient(115deg,#152323 45%,transparent), repeating-linear-gradient(0deg,transparent 0 17px,#6eab8d0b 17px 18px);
+}
+[data-theme="acid"] .cork-feed-card__title { font: 690 clamp(19px,2.2vw,27px)/1.13 system-ui,sans-serif; letter-spacing: -.035em; text-transform: none; }
+[data-theme="acid"] .cork-feed-card__description { font: 13px/1.45 system-ui,sans-serif; }
+[data-theme="acid"] [data-cork-world] .cork-feed-card__avatar {
+  align-self: stretch; padding: 10px; min-height: 0; border: 0;
+  background: linear-gradient(135deg,#334642,#162320 56%,#33443e); box-shadow: inset 0 1px #bbd5c22b,inset -2px -2px #101d19;
+}
+[data-theme="acid"] .cork-verdict-avatar { min-height:0; border: 2px solid #06120f; border-radius: 8px; overflow:hidden; box-shadow: 0 1px #73948266,inset 0 0 12px #000; }
+[data-theme="acid"] .cork-verdict-avatar__stage { background-color:#102922; }
+[data-theme="acid"] .cork-verdict-avatar__stage::after {
+  content:''; position:absolute; inset:0; pointer-events:none; border-radius:6px;
+  background: repeating-linear-gradient(0deg,transparent 0 3px,#03140f36 3px 4px);
+  box-shadow:inset 0 0 14px #00140daa;
+}
+[data-theme="acid"] [data-cork-world] .cork-verdict-avatar__label { background:#081815; color:#9ac9b0; }
+[data-theme="acid"] [data-cork-world] .cork-feed-meter__row { align-items:center; }
+[data-theme="acid"] [data-cork-world] .cork-feed-meter__track { height:19px; border-radius:1px; }
+[data-theme="acid"] [data-cork-world] .cork-feed-meter__track > span {
+  background-image:repeating-linear-gradient(90deg,transparent 0 7px,#0e201e 7px 9px); color:#0b1914;
+}
+[data-theme="acid"] [data-cork-world] .cork-feed-meter__track b {
+  padding:0 3px; border-radius:2px; line-height:14px; background:#13211e; color:#f0f6ef;
+}
+[data-theme="acid"] [data-cork-world] .feed-rail-panel {
+  border-left:3px solid #638b78; background:linear-gradient(110deg,#202f2b,#142021);
+}
+[data-theme="acid"] [data-cork-world] .feed-rail-panel::before { clip-path:none; width:45px;height:5px;top:18px;right:15px;background:repeating-linear-gradient(90deg,#9ecbb4 0 5px,transparent 5px 8px); }
+[data-theme="acid"] .feed-scout-row { grid-template-columns:22px minmax(0,1fr) auto; }
+[data-theme="acid"] .feed-scout-avatar { display:none; }
+[data-theme="acid"] .feed-scout-rank { border:1px solid #435d50; text-align:center; padding:4px 0; }
+[data-theme="acid"] .feed-budget-crystals i { clip-path:none; height:9px; }
+[data-theme="acid"] [data-cork-world] .feed-composer-heading::before { height:4px; width:36%; clip-path:none; }
+@media (max-width: 720px) {
+  [data-theme="acid"] [data-cork-world] .cork-feed-card {
+    --cork-avatar-size:98px;
+  }
+  [data-theme="acid"] .cork-feed-card__content { padding:12px; }
+  [data-theme="acid"] [data-cork-world] .cork-feed-card__avatar { padding:4px; }
+  [data-theme="acid"] .cork-verdict-avatar__stage { height:120px; }
+  [data-theme="acid"] .cork-feed-card .cork-verdict-avatar { min-height:0; }
+  [data-theme="acid"] [data-cork-world] .cork-verdict-avatar__label { font-size:8px; letter-spacing:0; }
+  [data-theme="obsidian"] [data-cork-world] .cork-arena-heading { padding:14px; align-content:end; gap:9px; }
+  [data-theme="obsidian"] .cork-arena-heading .cork-head { flex:auto; }
+  [data-theme="obsidian"] .cork-arena-heading .cork-layout-picker { margin-left:auto; }
+  [data-theme="obsidian"] .cork-feed-card__content { padding:15px 12px 26px; }
+  [data-theme="acid"] [data-cork-world] .cork-arena-heading { min-height:140px; padding:16px 12px 0; }
+}
+[data-cork-world] .cork-arena-heading { overflow: visible; }
+[data-cork-world] .cork-arena-heading:has(details[open]) { z-index:10; }

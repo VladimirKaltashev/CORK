@@ -1,26 +1,24 @@
-export type Theme = 'obsidian' | 'acid' | 'blueprint' | 'bubblegum' | 'tribunal-paper'
-
 export type ThemeStatus = 'default' | 'available' | 'planned' | 'deprecated'
 
-export interface ThemeMetadata {
-  id: Theme
+interface ThemeDefinition {
+  id: string
   name: string
   description: string
   status: ThemeStatus
-  designTraits?: string[]
+  designTraits?: readonly string[]
 }
 
-export const THEME_REGISTRY: ThemeMetadata[] = [
+export const THEME_REGISTRY = [
   {
     id: 'obsidian',
     name: 'Obsidian Blood',
-    description: 'Default CORK world — dark arena of verdicts, brutal but not neon',
+    description: 'Полевой журнал. Графитовая бумага, светлые чернила и рубиновые жилы по краям листов.',
     status: 'default',
     designTraits: [
-      'dark surfaces',
-      'hard borders',
-      'low glow',
-      'compact density',
+      'graphite journal stock',
+      'mineral seams at the sheet edge',
+      'topographic contours',
+      'editorial serif headings',
       'strong verdict accents',
       'crown/clown as social judgment',
     ],
@@ -28,22 +26,22 @@ export const THEME_REGISTRY: ThemeMetadata[] = [
   {
     id: 'acid',
     name: 'Acid Pop',
-    description: 'Cyber terminal / HUD energy — acid poster, rave, internet board',
+    description: 'Городской эфир. Ночной мегаполис, зелёные экраны и цифровые сигналы.',
     status: 'available',
     designTraits: [
-      'acid green / pink harsh contrast',
+      'phosphor green on carbon',
       'sharp forms, zero radius',
       'monospace typography',
       'grid background with scanlines',
       'HUD corner decorations',
-      'glow blobs',
+      'binary cursor trail',
     ],
   },
   {
     id: 'blueprint',
     name: 'Blueprint',
-    description: 'Technical paper world — engineering drawing, court diagram, reputation blueprint',
-    status: 'planned',
+    description: 'Чертёжная мастерская. Светлая координатная сетка, кобальтовая тушь и точные шкалы.',
+    status: 'available',
     designTraits: [
       'white/off-white technical paper',
       'blueprint blue lines',
@@ -80,13 +78,16 @@ export const THEME_REGISTRY: ThemeMetadata[] = [
       'serious editorial feeling',
     ],
   },
-]
+] as const satisfies readonly ThemeDefinition[]
+
+export type ThemeMetadata = (typeof THEME_REGISTRY)[number]
+export type Theme = ThemeMetadata['id']
 
 export const DEFAULT_THEME: Theme = 'obsidian'
 
 export const LEGACY_THEME_MAP: Record<string, Theme> = {
   dark: 'obsidian',
-  light: 'obsidian',
+  light: 'blueprint',
   system: 'obsidian',
 }
 

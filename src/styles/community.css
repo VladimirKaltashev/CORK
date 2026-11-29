@@ -1,0 +1,82 @@
+/* Page structure, controls and directory used in each edition. */
+[data-cork-world] .community-feed {
+  display:grid; grid-template-columns:minmax(0,1fr) 262px; align-items:start;
+  max-width:1180px; padding:0 clamp(16px,3vw,40px) 45px; gap:0 clamp(22px,3.3vw,48px);
+}
+.community-heading {
+  grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; gap:18px;
+  position:relative; isolation:isolate; padding:clamp(28px,4vw,55px) 0 clamp(24px,3vw,40px);
+}
+.community-heading:has(details[open]) { z-index:12; }
+.community-intro { max-width:650px; }
+.community-heading h1,.directory-heading h1 { margin:0; line-height:1; letter-spacing:-.048em; }
+.community-heading p,.directory-heading p,.directory-invite p,.rail-description {
+  color:var(--cork-text-dim); line-height:1.55; margin:10px 0 0; text-wrap:pretty;
+}
+.community-heading p { max-width:56ch; font-size:15px; }
+[data-cork-world] .community-feed .cork-sidebar { display:block; width:auto; min-width:0; }
+.source-line,.source-tabs { display:flex; align-items:baseline; gap:clamp(14px,2vw,28px); flex-wrap:wrap; }
+.source-line { justify-content:space-between; border-bottom:1px solid var(--cork-border); }
+.source-choice { position:relative; padding:10px 0; color:var(--cork-text-dim); font-size:15px; font-weight:650; }
+.source-choice[aria-pressed="true"] { color:var(--cork-text); }
+.source-choice[aria-pressed="true"]::after {
+  content:''; position:absolute; inset:auto 0 -1px; height:3px; background:var(--feed-accent-text);
+}
+.source-choice small { font:inherit; font-size:.8em; opacity:.85; }
+.community-link { color:var(--feed-accent-text); font-weight:600; font-size:13px; }
+.community-link:hover,.directory a:hover { text-decoration:underline; text-underline-offset:3px; }
+.community-feed .feed-toolbar { margin:7px 0 16px; }
+.rail-description { margin:0 0 16px; font-size:12px; }
+.community-empty { display:grid; justify-items:center; gap:12px; }
+.world-picker { display:flex; align-items:center; gap:6px; padding:4px 7px; border:1px solid var(--cork-border); border-radius:5px; }
+.world-picker i { width:10px;height:10px;border-radius:50%;background:var(--feed-accent-text); }
+.world-picker select { max-width:128px; min-height:28px; font:600 12px system-ui,sans-serif; background:var(--cork-surface); color:var(--cork-text); border:0; cursor:pointer; }
+.world-content > .directory { max-width:52rem; margin-inline:auto; }
+.directory-heading { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:18px; padding:10px 0 25px; }
+.directory-message,.directory-invite { padding:28px 0; color:var(--cork-text-dim); }
+.directory-invite { display:flex; align-items:center; gap:clamp(22px,5vw,64px); border-block:1px solid var(--cork-border); }
+.directory-invite h2 { margin:0; font:600 26px/1.15 var(--cork-font-display); color:var(--cork-text); }
+.directory-invite p { max-width:44ch; margin:9px 0 18px; }
+.contact-illustration { position:relative; flex:none; width:116px; height:92px; color:var(--feed-accent-text); }
+.contact-illustration i { position:absolute; width:66px; height:78px; border:1px solid currentColor; background:
+ radial-gradient(circle at 50% 33%,currentColor 0 9px,transparent 10px),radial-gradient(ellipse at 50% 108%,currentColor 0 24px,transparent 25px),var(--cork-surface); }
+.contact-illustration i:first-child { left:6px; transform:rotate(-10deg); opacity:.64; }
+.contact-illustration i:last-child { right:5px;bottom:0; transform:rotate(8deg); }
+.directory-list .cork-user-card { justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.directory-feed-link { display:inline-block; margin-top:20px; }
+.theme-library { display:grid; grid-template-columns:repeat(auto-fit,minmax(155px,1fr)); gap:10px; }
+.theme-library button::before {
+  content:''; width:100%; height:36px; margin-bottom:5px; border-radius:2px;
+  background:var(--preview-surface); border:1px solid #78839550;
+}
+.theme-library [data-preview="obsidian"] { --preview-surface: url('../assets/worlds/mineral-seam.png') right top/70px 36px no-repeat,#353039; }
+.theme-library [data-preview="acid"] { --preview-surface: linear-gradient(90deg,#07150b99,transparent),url('../assets/worlds/acid-city.jpg') center/cover; }
+.theme-library [data-preview="blueprint"] { --preview-surface: repeating-linear-gradient(90deg,transparent 0 9px,#789abe55 9px 10px),repeating-linear-gradient(0deg,#edf4f9 0 9px,#aec3d8 9px 10px); }
+[data-theme="acid"] .community-heading {
+  background:linear-gradient(90deg,#071610b8,transparent 78%);
+  margin-block:22px 16px; padding:26px clamp(16px,3vw,36px); border-inline-start:3px solid #87c8a6;
+}
+[data-theme="acid"] .community-heading h1 { font:750 clamp(32px,4.7vw,62px)/1 ui-monospace,monospace; }
+[data-theme="acid"] .directory { font-family:ui-monospace,monospace; }
+[data-theme="acid"] .directory-invite { background:linear-gradient(110deg,#081913ed,#0b211aee); padding:26px; border-left:3px solid #81b99c; }
+[data-theme="acid"] .directory-list .cork-user-card { border-radius:0; margin-block:5px; }
+@media(min-width:761px) and (max-width:1030px) {
+  [data-cork-world] .feed-primary-nav { margin-inline:0; }
+  .feed-primary-nav a { padding-inline:7px; }
+  .feed-action-label { display:none; }
+}
+@media(max-width:940px) {
+  [data-cork-world] .community-feed { grid-template-columns:minmax(0,1fr); max-width:780px; }
+  [data-cork-world] .community-feed .cork-sidebar { display:none; }
+}
+@media(max-width:760px) {
+  .feed-bottom-nav { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  .community-heading { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+  .community-heading p { font-size:14px; }
+  .world-picker { padding:2px 4px; gap:3px; }
+  .world-picker select { max-width:98px; font-size:11px; }
+  .directory-invite { align-items:flex-start; }
+  .contact-illustration { width:70px; height:66px; }
+  .contact-illustration i { width:41px;height:54px; }
+  .source-choice { font-size:14px; }
+}

@@ -23,11 +23,11 @@ describe('THEME_REGISTRY', () => {
     expect(acid!.status).toBe('available')
   })
 
-  it('contains blueprint, bubblegum, tribunal-paper as planned', () => {
+  it('contains bubblegum and tribunal-paper as planned', () => {
     const plannedIds = THEME_REGISTRY
       .filter((t) => t.status === 'planned')
       .map((t) => t.id)
-    expect(plannedIds).toContain('blueprint')
+    expect(plannedIds).not.toContain('blueprint')
     expect(plannedIds).toContain('bubblegum')
     expect(plannedIds).toContain('tribunal-paper')
   })
@@ -53,8 +53,8 @@ describe('LEGACY_THEME_MAP', () => {
     expect(LEGACY_THEME_MAP.dark).toBe('obsidian')
   })
 
-  it('maps light to obsidian', () => {
-    expect(LEGACY_THEME_MAP.light).toBe('obsidian')
+  it('maps light to blueprint', () => {
+    expect(LEGACY_THEME_MAP.light).toBe('blueprint')
   })
 
   it('maps system to obsidian', () => {
@@ -80,7 +80,7 @@ describe('getSelectableThemes', () => {
     const ids = selectable.map((t) => t.id)
     expect(ids).toContain('obsidian')
     expect(ids).toContain('acid')
-    expect(ids).not.toContain('blueprint')
+    expect(ids).toContain('blueprint')
     expect(ids).not.toContain('bubblegum')
     expect(ids).not.toContain('tribunal-paper')
   })
@@ -96,7 +96,7 @@ describe('isThemeSelectable', () => {
   })
 
   it('returns false for planned themes', () => {
-    expect(isThemeSelectable('blueprint')).toBe(false)
+    expect(isThemeSelectable('blueprint')).toBe(true)
     expect(isThemeSelectable('bubblegum')).toBe(false)
     expect(isThemeSelectable('tribunal-paper')).toBe(false)
   })
@@ -118,8 +118,8 @@ describe('resolveTheme', () => {
     expect(resolveTheme('dark')).toBe('obsidian')
   })
 
-  it('resolves legacy light to obsidian', () => {
-    expect(resolveTheme('light')).toBe('obsidian')
+  it('resolves legacy light to blueprint', () => {
+    expect(resolveTheme('light')).toBe('blueprint')
   })
 
   it('resolves legacy system to obsidian', () => {
@@ -132,6 +132,6 @@ describe('resolveTheme', () => {
 
   it('is case-insensitive for legacy values', () => {
     expect(resolveTheme('Dark')).toBe('obsidian')
-    expect(resolveTheme('LIGHT')).toBe('obsidian')
+    expect(resolveTheme('LIGHT')).toBe('blueprint')
   })
 })

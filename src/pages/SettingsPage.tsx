@@ -1,4 +1,8 @@
-import { useThemeStore, getSelectableThemes, getThemeMetadata, type Theme } from '@/entities/theme'
+import {
+  getSelectableThemes,
+  useThemeStore,
+  type Theme,
+} from '@/entities/theme'
 
 function ThemeIcon({ theme, className, style }: { theme: Theme; className?: string; style?: React.CSSProperties }) {
   // Obsidian Blood — dark arena icon
@@ -31,7 +35,11 @@ function ThemeIcon({ theme, className, style }: { theme: Theme; className?: stri
 export function SettingsPage() {
   const theme = useThemeStore((s) => s.theme)
   const setTheme = useThemeStore((s) => s.setTheme)
+  const feedTrail = useThemeStore((s) => s.feedTrail)
+  const setFeedTrail = useThemeStore((s) => s.setFeedTrail)
 
+  const ambientMotion = useThemeStore(s => s.ambientMotion)
+  const setAmbientMotion = useThemeStore(s => s.setAmbientMotion)
   const selectable = getSelectableThemes()
 
   return (
@@ -40,17 +48,18 @@ export function SettingsPage() {
 
       <section className="cork-panel">
         <div className="mb-3">
-          <h2 className="cork-section-title">CORK Worlds</h2>
-          <p className="cork-desc">Каждая тема меняет не цвет приложения, а жанр приложения</p>
+          <h2 className="cork-section-title">Оформление</h2>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="theme-library">
           {selectable.map(({ id, name, description }) => {
             const active = id === theme
             return (
               <button
                 key={id}
                 type="button"
+                aria-pressed={active}
+                data-preview={id}
                 onClick={() => setTheme(id)}
                 className="flex flex-col items-start gap-1 rounded-lg border p-3 text-left transition-colors"
                 style={active
@@ -68,33 +77,25 @@ export function SettingsPage() {
           })}
         </div>
 
-        {/* Planned theme worlds */}
-        <div className="mt-4 pt-4" style={{ borderTop: '1px solid var(--cork-border-light)' }}>
-          <h3 className="cork-desc" style={{ marginBottom: '8px' }}>Скоро</h3>
-          <div className="grid grid-cols-3 gap-2 opacity-50">
-            {getThemeMetadata('blueprint') && (
-              <div className="rounded-lg border p-2 text-left" style={{ borderColor: 'var(--cork-border)', background: 'var(--cork-surface-2)' }}>
-                <span className="text-xs font-semibold" style={{ color: 'var(--cork-text-dim)' }}>
-                  {getThemeMetadata('blueprint')!.name}
-                </span>
-              </div>
-            )}
-            {getThemeMetadata('bubblegum') && (
-              <div className="rounded-lg border p-2 text-left" style={{ borderColor: 'var(--cork-border)', background: 'var(--cork-surface-2)' }}>
-                <span className="text-xs font-semibold" style={{ color: 'var(--cork-text-dim)' }}>
-                  {getThemeMetadata('bubblegum')!.name}
-                </span>
-              </div>
-            )}
-            {getThemeMetadata('tribunal-paper') && (
-              <div className="rounded-lg border p-2 text-left" style={{ borderColor: 'var(--cork-border)', background: 'var(--cork-surface-2)' }}>
-                <span className="text-xs font-semibold" style={{ color: 'var(--cork-text-dim)' }}>
-                  {getThemeMetadata('tribunal-paper')!.name}
-                </span>
-              </div>
-            )}
-          </div>
+      </section>
+
+      <section className="cork-panel">
+        <div className="mb-3">
+          <h2 className="cork-section-title">Эффекты</h2>
         </div>
+
+        <label className="cork-layout-picker mb-4">
+          След курсора
+          <select value={feedTrail} onChange={(event) => setFeedTrail(event.target.value as typeof feedTrail)}>
+            <option value="world">В стиле темы</option>
+            <option value="ribbon">Мягкая лента</option>
+            <option value="off">Выключен</option>
+          </select>
+        </label>
+        <label className="flex items-center gap-3 text-sm">
+          <input type="checkbox" checked={ambientMotion} onChange={event => setAmbientMotion(event.target.checked)} />
+          Движение фона
+        </label>
       </section>
 
       <section className="cork-panel">
@@ -105,6 +106,12 @@ export function SettingsPage() {
           <li>Удаление аккаунта</li>
         </ul>
       </section>
+
+      <p className="cork-asset-credit">
+        Иконки реакций: <a href="https://icons8.com/icon/xQixFoyWWocv/crown" target="_blank" rel="noreferrer">корона</a>,{' '}
+        <a href="https://icons8.com/icon/S4PuOZYjPPF9/jester-hat" target="_blank" rel="noreferrer">колпак</a>,{' '}
+        <a href="https://icons8.com/icon/KNGFEFzB5D0y/speech-bubble" target="_blank" rel="noreferrer">аргументы</a> — Icons8 · kmg-design
+      </p>
     </div>
   )
 }

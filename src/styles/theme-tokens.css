@@ -52,6 +52,16 @@
   /* ── Timing ── */
   --cork-ease: cubic-bezier(.22, .61, .36, 1);
 
+  /* ── Interactive surface motion ── */
+  --cork-card-hover-y: -4px;
+  --cork-card-hover-scale: 1.012;
+  --cork-card-hover-shadow: 0 16px 40px rgba(0, 0, 0, 0.34);
+  --cork-control-hover-y: -2px;
+
+  /* ── Feed card composition ── */
+  --cork-feed-avatar-size: 216px;
+  --cork-avatar-panel: #b8973e;
+
   /* ── Misc ── */
   --cork-backdrop: rgba(9, 9, 11, 0.9);
 }
@@ -80,4 +90,10 @@
   --cork-shadow:      0 1px 2px rgba(0, 0, 0, 0.55);
   --cork-shadow-lg:   0 2px 8px rgba(0, 0, 0, 0.45);
   --cork-glow:        rgba(184, 56, 56, 0.08);
+  --cork-card-hover-y: -4px;
+  --cork-card-hover-scale: 1.012;
+  --cork-card-hover-shadow: 0 16px 40px rgba(0, 0, 0, 0.34);
+  --cork-control-hover-y: -2px;
+  --cork-feed-avatar-size: 216px;
+  --cork-avatar-panel: #b8973e;
 }

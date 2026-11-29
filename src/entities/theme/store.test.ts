@@ -22,4 +22,13 @@ describe('useThemeStore', () => {
     expect(raw).toBeTruthy()
     expect(raw).toContain('"acid"')
   })
+
+  it('upgrades an old layout while retaining the theme and disabled trail', async () => {
+    localStorage.setItem('cork_theme', JSON.stringify({
+      version: 2, state: { theme: 'acid', feedTrail: 'off', feedCardLayout: 'avatar-side' },
+    }))
+    await useThemeStore.persist.rehydrate()
+    expect(useThemeStore.getState()).toMatchObject({ theme: 'acid', feedTrail: 'off', ambientMotion: true })
+    expect(localStorage.getItem('cork_theme')).not.toContain('avatar-side')
+  })
 })

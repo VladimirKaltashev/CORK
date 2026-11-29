@@ -1,0 +1,53 @@
+/* Measured drawing on daylight drafting paper. The grid belongs to the desk,
+   while reading areas are opaque white and every control uses blue ink. */
+[data-theme="blueprint"] {
+  color-scheme:light;
+  --cork-bg:#e9f1f6; --cork-surface:#fcfdff; --cork-surface-2:#e9f2f9; --cork-surface-3:#dae6f0;
+  --cork-text:#142f51; --cork-text-dim:#395571; --cork-text-mute:#506881;
+  --cork-brand:#245da7; --cork-brand-hover:#164c91; --cork-brand-2:#c3dbf1; --cork-brand-ink:#fff;
+  --cork-king:#265ea2; --cork-clown:#913e53; --cork-success:#286b58;
+  --cork-border:#a1b7cb; --cork-border-light:#c5d4e0; --cork-frame:#4c759e; --cork-frame-light:#a7c3d9;
+  --cork-backdrop:#f6fafff7; --cork-glow:#3479bd18; --cork-radius-card:4px; --cork-radius-btn:4px;
+  --cork-shadow:0 2px 4px #29476712; --cork-shadow-lg:0 5px 16px #29476721;
+  --feed-accent-text:#24578f; --feed-edge:#779abc; --feed-card-material:linear-gradient(120deg,#fff,#f8fbff);
+  --feed-portrait-bg:#e4f0fa; --feed-raised:0 2px 0 #cadbe7,0 5px 12px #344b5f10;
+  --feed-facet:linear-gradient(145deg,#347bb6 45%,#244a89 46%);
+  --metal-main:#5896c3; --metal-light:#c2e6ff; --metal-shadow:#1f4c7d;
+  --cap-light:#f3c3b9; --cap-cloth:#b46373; --cap-shadow:#69394d; --cap-bell:#dba85e;
+}
+[data-theme="blueprint"] [data-cork-world] {
+  background-image:linear-gradient(#285e9810 1px,transparent 1px),linear-gradient(90deg,#285e9810 1px,transparent 1px) !important;
+  background-size:20px 20px !important;
+}
+[data-theme="blueprint"] .cork-header { background:#f7fbfff5; border-bottom:1px solid #99b4cc; box-shadow:none; }
+[data-theme="blueprint"] .cork-header .cork-nav-link,[data-theme="blueprint"] .cork-feed-card .cork-comment-trigger { color:var(--cork-text-dim); }
+[data-theme="blueprint"] .feed-brand-mark { width:23px;height:23px; background:linear-gradient(135deg,transparent 52%,#245a98 53% 64%,transparent 65%); border:2px solid #245a98; }
+[data-theme="blueprint"] .feed-primary-nav a[aria-current] { color:#174d86; background:#dcebf6; border-radius:4px; }
+[data-theme="blueprint"] .world-content :is(h1,.cork-head) { font:680 clamp(32px,4.5vw,59px)/1.05 'Avenir Next',system-ui,sans-serif; letter-spacing:-.055em; text-transform:none; }
+[data-theme="blueprint"] .community-heading { border-bottom:2px solid #385f87; margin-bottom:14px; }
+[data-theme="blueprint"] .community-heading::after {
+  content:''; position:absolute; bottom:0; left:0; right:0; height:5px;
+  background:repeating-linear-gradient(90deg,#6285a4 0 1px,transparent 1px 10px); pointer-events:none;
+}
+[data-theme="blueprint"] .community-feed .feed-toolbar { border:0; background:none; padding-inline:0; }
+[data-theme="blueprint"] .feed-type-filter select,
+[data-theme="blueprint"] [data-feed-composer] :is(select,input) { color-scheme:light; }
+[data-theme="blueprint"] [data-cork-world] .cork-feed-card { --cork-avatar-size:160px; border:1px solid #8ca9c1; border-left:4px double #517da7; border-radius:2px; }
+[data-theme="blueprint"] .cork-feed-card__content { min-height:138px; }
+[data-theme="blueprint"] .cork-feed-card__title { color:#17385c; letter-spacing:-.035em; }
+[data-theme="blueprint"] [data-cork-world] .cork-feed-card__avatar { padding:8px; background:#e9f3f9; border-inline-start:1px dashed #97b0c9; }
+[data-theme="blueprint"] [data-cork-world] .cork-verdict-avatar__label { background:#dcebf5; color:#244e77; font-family:ui-monospace,monospace; }
+[data-theme="blueprint"] [data-cork-world] .feed-rail-panel { background:#f5faff; border:0; border-left:2px solid #7a9bbb; box-shadow:none; border-radius:0; }
+[data-theme="blueprint"] .feed-rail-panel::before { display:none; }
+[data-theme="blueprint"] .feed-scout-avatar { clip-path:none; border-radius:50%; }
+[data-theme="blueprint"] .feed-scout-row:first-child .feed-scout-avatar { background:#d3e4f3; color:#17416e; text-shadow:none; }
+[data-theme="blueprint"] .directory-list .cork-user-card { border-radius:0; border:0; border-bottom:1px solid #bed1df; box-shadow:none; }
+[data-theme="blueprint"] .directory-invite { padding:28px; background:#f8fcff; border:1px dashed #7596b6; }
+[data-theme="blueprint"] .world-content :is(.world-ranking__head,.challenge-hub-head) { background:#edf5fb; border:1px solid #aac2d5; border-left:4px double #50779e; }
+[data-theme="blueprint"] .cork-feed-card .cork-feed-meter__meta { color:var(--cork-text-dim); }
+[data-theme="blueprint"] .feed-sort button[aria-pressed="true"] { border-bottom-color:#24558c; background:#d9e8f4; }
+@media(max-width:720px){
+  [data-theme="blueprint"] [data-cork-world] .cork-feed-card { --cork-avatar-size:110px; }
+  [data-theme="blueprint"] .cork-feed-card .cork-verdict-avatar,[data-theme="blueprint"] .cork-feed-card__avatar { min-height:0; }
+  [data-theme="blueprint"] .cork-feed-card__avatar .cork-verdict-avatar__stage { height:129px; }
+}

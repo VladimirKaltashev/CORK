@@ -1,0 +1,98 @@
+/* A field notebook on a survey table. The entire entry is graphite stock.
+   Mineral deposits belong to the two outer edges of the sheet. */
+[data-theme="obsidian"] [data-cork-world] {
+  --cork-bg:#17171c; --cork-surface:#29282e; --cork-surface-2:#343138; --cork-surface-3:#443d46;
+  --cork-text:#f2eae1; --cork-text-dim:#c6bec0; --cork-text-mute:#b3a8ac;
+  --cork-border:#64575f; --cork-border-light:#4c444c; --cork-brand:#b93f60;
+  --cork-brand-hover:#d95b7d; --cork-clown:#ec9db3; --cork-king:#f1c99e;
+  --feed-accent-text:#efa6b9; --feed-edge:#80696f; --cork-backdrop:#211e24f5;
+  --cork-font-display: 'Baskervville','Iowan Old Style',Georgia,serif;
+  --journal-grain: url('../../assets/worlds/paper-grain.png');
+  --survey-lines: url('../../assets/worlds/field-contours.png');
+  --journal-sheet: linear-gradient(110deg,#37343ae8,#302e34ea 55%,#302d33ed),var(--journal-grain),#38353a;
+  --feed-card-material:var(--journal-sheet);
+  --journal-seam:url('../../assets/worlds/mineral-seam.png');
+
+}
+[data-theme="obsidian"] [data-cork-world] .cork-header {
+  background:#1c1b20f7; box-shadow:none; border-bottom:1px solid #4f444a;
+}
+[data-theme="obsidian"] .feed-primary-nav { border:0; background:none; gap:7px; }
+[data-theme="obsidian"] .feed-primary-nav a { border-bottom:2px solid transparent; border-radius:0; }
+[data-theme="obsidian"] .feed-primary-nav a[aria-current] { background:none; box-shadow:none; border-radius:0; border-color:#cd8e9b; }
+[data-theme="obsidian"] .community-heading::before {
+  content:''; position:absolute; z-index:-1; inset:0 0 1px 34%; pointer-events:none;
+  background:var(--survey-lines) right 42% / 790px auto no-repeat;
+  mask-image:linear-gradient(90deg,transparent,#000 55%,#0009); opacity:.32;
+}
+[data-theme="obsidian"] .community-heading,[data-theme="obsidian"] .directory-heading { border-bottom:1px solid var(--cork-border-light); }
+[data-theme="obsidian"] .community-heading { margin-bottom:18px; }
+[data-theme="obsidian"] .world-content :is(h1,.cork-head) { font:500 clamp(35px,4.9vw,65px)/1.04 var(--cork-font-display); text-transform:none; letter-spacing:-.047em; }
+[data-theme="obsidian"] .community-heading .cork-head { font-size:clamp(43px,6.8vw,86px); }
+[data-theme="obsidian"] .source-choice { font:600 19px/1.3 var(--cork-font-display); }
+[data-theme="obsidian"] .community-feed .feed-toolbar { background:transparent; padding:2px 0; box-shadow:none; border:0; }
+[data-theme="obsidian"] .feed-sort button { border:0; background:none; padding:7px 9px; font-size:12px; }
+[data-theme="obsidian"] .feed-sort button[aria-pressed="true"] { background:#383137; border-radius:20px; }
+[data-theme="obsidian"] .community-feed .feed-type-filter select { min-height:30px; border:0; border-bottom:1px solid #706067; border-radius:0; background:transparent; }
+[data-theme="obsidian"] [data-cork-world] .feed-rail-panel {
+  padding:8px 0 0; margin:0; background:none; box-shadow:none; border:0; border-radius:0;
+}
+[data-theme="obsidian"] .feed-rail-panel::before { display:none; }
+[data-theme="obsidian"] .feed-rail-title { font:550 25px/1.08 var(--cork-font-display); letter-spacing:-.035em; margin-bottom:7px; }
+[data-theme="obsidian"] .feed-scout-row { grid-template-columns:18px minmax(0,1fr) auto; padding:12px 0; }
+[data-theme="obsidian"] .feed-scout-avatar { display:none; }
+[data-theme="obsidian"] .feed-scout-score { font:500 22px/1 var(--cork-font-display); }
+[data-theme="obsidian"] [data-cork-world] .cork-feed-card {
+  --cork-avatar-size:clamp(148px,15vw,190px);
+  isolation:isolate; border:0; padding:clamp(15px,2vw,26px);
+  border-radius:5px 2px 18px 2px; background:var(--journal-sheet);
+  box-shadow:inset 0 1px #a0909566,inset 0 -1px #94858b88,0 2px #1e1b21,0 3px #5b505a,0 8px 14px #09070b60;
+}
+[data-theme="obsidian"] [data-cork-world] .cork-feed-card:hover { transform:none; background:var(--journal-sheet); }
+[data-theme="obsidian"] [data-cork-world] .cork-feed-card::before,
+[data-theme="obsidian"] [data-cork-world] .cork-feed-card::after {
+  content:''; display:block; position:absolute; width:min(42%,235px); height:min(77%,180px); z-index:2;
+  pointer-events:none; opacity:1; filter:saturate(1.6); border:0; background:var(--journal-seam) center / 100% 100% no-repeat;
+}
+[data-theme="obsidian"] [data-cork-world] .cork-feed-card::before { inset:0 0 auto auto; }
+[data-theme="obsidian"] [data-cork-world] .cork-feed-card::after { inset:auto auto 0 0; width:min(30%,155px); height:min(52%,100px); transform:rotate(180deg); }
+[data-theme="obsidian"] .cork-feed-card:nth-of-type(even)::before { filter:saturate(1.6) hue-rotate(-18deg); }
+[data-theme="obsidian"] .cork-feed-card__content { padding:4px 12px 16px 2px; min-height:130px; }
+[data-theme="obsidian"] .cork-feed-card__content .cork-feed-card__meta { flex-wrap:wrap; white-space:normal; font-size:12px; }
+[data-theme="obsidian"] .cork-feed-card__content .cork-feed-card__title {
+  font:550 clamp(23px,2.5vw,34px)/1.14 var(--cork-font-display); letter-spacing:-.028em; text-transform:none; margin:13px 0 6px; overflow-wrap:anywhere;
+}
+[data-theme="obsidian"] .cork-feed-card__description { color:#d4cbd0; font-size:14px; }
+[data-theme="obsidian"] [data-cork-world] .cork-feed-card__avatar {
+  overflow:visible; background:none; border:0; min-height:0; padding:4px 6px 6px 15px; align-self:center;
+}
+[data-theme="obsidian"] .cork-verdict-avatar { min-height:0; }
+[data-theme="obsidian"] .cork-verdict-avatar__stage {
+  background:radial-gradient(ellipse at 50% 57%,transparent 53%,#b8a6a025 54%,transparent 55%);
+}
+[data-theme="obsidian"] .cork-verdict-avatar[data-avatar-profile="uploaded"] .cork-verdict-avatar__stage { border-radius:48%; background:#201e24; }
+[data-theme="obsidian"] [data-cork-world] .cork-verdict-avatar__label { border:0; background:none; color:#e4cac3; font:italic 15px/1.2 var(--cork-font-display); text-transform:none; letter-spacing:0; }
+[data-theme="obsidian"] .cork-feed-card .cork-feed-card__reactions,
+[data-theme="obsidian"] .cork-feed-card .cork-comment-trigger,
+[data-theme="obsidian"] .cork-feed-card .cork-comment-panel { background:transparent; border:0; box-shadow:none; }
+[data-theme="obsidian"] .cork-feed-card .cork-feed-card__reactions { padding:10px 0 2px; border-top:1px solid #84747a65; }
+[data-theme="obsidian"] .cork-feed-card .cork-comment-trigger { min-height:34px; }
+[data-theme="obsidian"] .cork-feed-card .cork-reaction-button { border-radius:50%; background:#242229; }
+[data-theme="obsidian"] .cork-feed-card .cork-reaction-button:not(.is-icon-only) { border-radius:4px; }
+[data-theme="obsidian"] [data-cork-world] .cork-feed-meter__track { height:19px; border:1px solid #665b60; border-radius:2px; }
+[data-theme="obsidian"] .cork-feed-card .feed-meter-empty { background:#28252b; }
+[data-theme="obsidian"] .directory-invite { background:var(--journal-sheet); border-inline-start:3px double #9c858b; padding:28px; margin-top:16px; }
+[data-theme="obsidian"] .directory-list .cork-user-card,[data-theme="obsidian"] .world-content .cork-leaderboard-row {
+  border:0; border-bottom:1px solid var(--cork-border-light); background:none; border-radius:0; box-shadow:none;
+}
+[data-theme="obsidian"] .world-content :is(.challenge-hub-head,.world-ranking__head) { border:0; border-bottom:1px solid var(--cork-border); box-shadow:none; padding-inline:0; background:transparent; border-radius:0; }
+[data-theme="obsidian"] .world-date,[data-theme="obsidian"] .world-rank-number { color:#f4cbbe; font-family:var(--cork-font-display); }
+[data-theme="obsidian"] .world-content :is(.world-profile-card,.challenge-card) { background:var(--journal-sheet); }
+@media(max-width:720px){
+  [data-theme="obsidian"] [data-cork-world] .cork-feed-card { --cork-avatar-size:clamp(86px,23vw,125px); padding:16px 14px 9px; }
+  [data-theme="obsidian"] .cork-feed-card__content { min-height:118px; padding:0 5px 12px 0; }
+  [data-theme="obsidian"] .cork-feed-card__content .cork-feed-card__title { font-size:22px; }
+  [data-theme="obsidian"] .cork-feed-card .cork-verdict-avatar { min-height:0; }
+  [data-theme="obsidian"] .cork-feed-card__avatar .cork-verdict-avatar__stage { height:116px; }
+  [data-theme="obsidian"] [data-cork-world] .cork-feed-card__avatar { padding:4px; }
+}

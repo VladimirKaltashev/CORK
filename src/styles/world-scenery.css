@@ -1,0 +1,105 @@
+/* One stationary scene per route. Its moving parts live behind all content. */
+[data-cork-world] { position:relative; isolation:isolate; }
+.world-scenery {
+  position:fixed; inset:0; z-index:-1; pointer-events:none; overflow:hidden;
+  contain:strict;
+}
+[data-theme="acid"] .world-scenery {
+  background:linear-gradient(90deg,#03100e66,#05111194 43%,#03110e45),
+    linear-gradient(180deg,#07100f18,#080f10a8 65%,#080f10e6),
+    var(--feed-city) 50% 42% / cover no-repeat,#080f10;
+}
+.skycar {
+  position:absolute; left:-64px; top:27%; width:37px; height:8px;
+  color:#a9f5c4; opacity:0; transform:rotate(-5deg);
+  filter:drop-shadow(0 0 3px #a2ecbc84);
+}
+.skycar::before {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(90deg,#c15849 0 9%,#172e28 10% 31%,#6fae9b 32% 58%,#244638 60% 81%,#e5f8ce 83%);
+  clip-path:polygon(0 45%,26% 42%,40% 3%,68% 3%,74% 40%,96% 55%,100% 85%,12% 94%,0 72%);
+}
+.skycar::after {
+  content:''; position:absolute; right:96%; top:65%; width:35px; height:1px;
+  background:linear-gradient(90deg,transparent,#d67e61);
+}
+.skycar--far { top:16%; width:18px; height:5px; }
+.skycar--return { top:48%; width:29px; height:7px; }
+@keyframes sky-traffic {
+  0%,5% { opacity:0; transform:translate(0,0) rotate(-5deg); }
+  11%,45% { opacity:.96; }
+  55%,100% { opacity:0; transform:translate(calc(100vw + 125px),-9vh) rotate(-5deg); }
+}
+@keyframes sky-return {
+  0%,7% { opacity:0; transform:translate(calc(100vw + 125px),0) scaleX(-1); }
+  12%,48% { opacity:.8; }
+  57%,100% { opacity:0; transform:translate(0,4vh) scaleX(-1); }
+}
+
+/* Crystal faces catch the light on the rock walls, around a quiet reading column. */
+[data-theme="obsidian"] .world-scenery {
+  background:linear-gradient(90deg,#09040932,#160e13b8 9%,#100c10de 22%,#19171bd4 51%,#110d11d4 79%,#150d11be 92%,#07040836),
+    url('../assets/worlds/obsidian-cavern.jpg') center / 100% 100% no-repeat,#151116;
+}
+[data-theme="obsidian"] .feed-rail-panel { text-shadow:0 1px 4px #11080b; }
+[data-theme="obsidian"] .community-heading::before { opacity:.16; }
+[data-theme="obsidian"] .community-heading { border-color:#723546; }
+.crystal-glint {
+  position:absolute; left:8.35%; top:33.5%; width:22px; height:22px;
+  opacity:.14; color:#ffe6d0;
+  background:radial-gradient(circle,#fff7ef 0 4%,#fba69b99 12%,#b51b4488 23%,transparent 65%);
+}
+.crystal-glint::before,.crystal-glint::after {
+  content:''; position:absolute; inset:0; margin:auto; width:1px; height:100%;
+  background:linear-gradient(transparent,currentColor,transparent); transform:rotate(28deg);
+}
+.crystal-glint::after { transform:rotate(118deg); height:70%; }
+.crystal-glint--right { left:auto; right:7.2%; top:62%; width:18px; height:18px; }
+@keyframes facet-light {
+  0%,22%,57%,100% { opacity:.05; transform:scale(.55); }
+  36% { opacity:.92; transform:scale(1.14); }
+}
+
+/* Compass construction on the blue drafting grid. */
+[data-theme="blueprint"] .world-scenery {
+  background:linear-gradient(90deg,#69a4cf19,transparent 25% 75%,#69a4cf19),
+    repeating-linear-gradient(90deg,transparent 0 99px,#407db721 99px 100px),
+    repeating-linear-gradient(0deg,transparent 0 99px,#407db721 99px 100px);
+}
+.drafting-compass {
+  position:absolute; width:clamp(230px,30vw,520px); aspect-ratio:1; right:-9%; top:10%;
+  border:1px dashed #5285ad50; border-radius:50%;
+  background:repeating-radial-gradient(circle,transparent 0 15%,#427ca239 15.2% 15.5%,transparent 15.7% 32%);
+}
+.drafting-compass::after {
+  content:''; position:absolute; left:50%; bottom:50%; width:50%; height:1px; transform-origin:left;
+  background:linear-gradient(90deg,#4076a544,#397aa278); transform:rotate(-33deg);
+}
+@media (prefers-reduced-motion:no-preference) {
+  [data-motion="on"] .skycar { animation:sky-traffic 16s linear -4s infinite; }
+  [data-motion="on"] .skycar--far { animation-duration:23s; animation-delay:-9s; }
+  [data-motion="on"] .skycar--return { animation:sky-return 19s linear -2s infinite; }
+  [data-motion="on"] .crystal-glint { animation:facet-light 7s ease-in-out -1s infinite; }
+  [data-motion="on"] .crystal-glint--right { animation-delay:-4s; animation-duration:9s; }
+  [data-motion="on"] .drafting-compass::after { animation:drafting-sweep 48s linear infinite; }
+}
+@keyframes drafting-sweep { to { transform:rotate(327deg); } }
+
+[data-cork-world] .cork-feed-meter__meta { font-size:10px; letter-spacing:.025em; }
+[data-cork-world] .cork-feed-meter__row[data-readonly] { grid-template-columns:minmax(0,1fr); }
+[data-cork-world] .cork-reaction-control--feed-meter .is-icon-only {
+  width:42px; height:42px; padding:5px; border-radius:6px; justify-self:center;
+}
+[data-cork-world] .cork-feed-meter__row { grid-template-columns:44px minmax(0,1fr) 44px; align-items:center; }
+[data-cork-world] :is(button,a,select,summary,input,textarea):focus-visible { outline:2px solid var(--feed-accent-text); outline-offset:3px; }
+@media (max-width:720px) {
+  [data-theme="obsidian"] .world-scenery {
+    background-size:100% 100%,auto 100%;
+    background-position:center,12% center;
+  }
+  .crystal-glint { left:2%; }
+  .crystal-glint--right { left:auto; right:1%; }
+  .skycar { top:22%; }
+  .skycar--far { top:12%; }
+  .skycar--return { top:35%; }
+}

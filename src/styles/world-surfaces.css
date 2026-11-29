@@ -1,0 +1,63 @@
+/* Page chrome and wayfinding are shared across public, account and admin routes. */
+.world-content { min-width:0; width:100%; font-family:var(--cork-font-body); }
+.world-content > .cork-page { min-height:0; background:transparent; }
+.world-content > .mx-auto { width:min(100% - 28px, 56rem); padding-block:clamp(22px,4vw,48px); }
+.world-content h1 { overflow-wrap:anywhere; }
+.world-content > .world-auth, .world-not-found {
+  width:min(calc(100% - 32px),26rem); margin:clamp(28px,8vh,80px) auto;
+  padding:clamp(22px,3vw,38px); border:1px solid var(--feed-edge); background:var(--feed-card-material);
+  box-shadow:var(--feed-raised); border-radius:var(--cork-radius-card);
+}
+.world-auth input:not([aria-invalid="true"]) { border-color:var(--cork-border); }
+[data-cork-world] .world-auth input:focus-visible { outline:2px solid var(--cork-brand); outline-offset:2px; }
+.world-ranking { max-width:54rem; }
+.world-ranking__head, .challenge-hub-head {
+  gap:16px; flex-wrap:wrap; align-items:center; padding:clamp(18px,3vw,34px);
+  border:1px solid var(--cork-border); border-block-start:2px solid var(--feed-edge);
+  background:var(--feed-card-material); box-shadow:var(--feed-raised);
+}
+.challenge-hub-head > div:first-child { flex:1 1 230px; }
+.world-content .challenge-hub-head .rank-card { margin:0; flex:0 1 292px; }
+.world-content :is(.challenge-hub-head,.world-ranking__head) h1 { margin:0; line-height:1.05; }
+.world-content .challenge-section .count { margin-inline-start:.5em; }
+.world-content .cork-page > .cork-shell { padding-block:clamp(20px,3vw,38px); }
+.world-content .world-ranking .cork-tabs, .world-content .challenge-toolbar .cork-tabs { max-width:100%; flex-wrap:wrap; }
+.world-rank-number { font-variant-numeric:tabular-nums; font-size:19px; font-weight:650; }
+.world-date { flex:none; width:56px; padding:7px 2px; display:grid; place-items:center; align-content:center; line-height:1; }
+.world-date b { font-size:25px; font-variant-numeric:tabular-nums; }
+.world-date small { margin-top:4px; text-transform:uppercase; font-size:10px; letter-spacing:.09em; }
+:is(.rank-card__icon,.challenge-hero__icon,.award-row__badge,.challenge-award-mini) svg { width:24px; height:24px; }
+.cork-empty > b > svg { margin:auto; width:24px; height:24px; }
+.feed-rail-title > a { display:flex; justify-content:space-between; gap:12px; }
+.feed-rail-title > a:hover { color:var(--feed-accent-text); }
+
+[data-theme="acid"] .world-content :is(.challenge-card,.challenge-hero,.rank-card,.sidebar-block,.cork-user-card,.award-row,.leader-row) {
+  border:1px solid #435c54; border-inline-start:3px solid #658d7d;
+  border-radius:2px; background:var(--feed-card-material); box-shadow:inset 0 1px #c5e4d025,0 4px 12px #030a08a6;
+}
+[data-theme="acid"] .world-content :is(.challenge-hub-head,.world-ranking__head) {
+  background:linear-gradient(90deg,#0b1a17f5,#152c26c9 65%,#112421ba);
+  border-inline-start:4px solid #7dad94;
+}
+[data-theme="acid"] .world-content :is(h1,.cork-head) { font-family:ui-monospace,monospace; letter-spacing:-.06em; }
+[data-theme="acid"] .world-date, [data-theme="acid"] .world-rank-number {
+  font-family:ui-monospace,monospace; color:#b3dfc7; background:#0b1916; border:1px solid #486658;
+}
+[data-theme="acid"] .world-rank-number { display:inline-block; min-width:32px; padding:3px 0; }
+[data-theme="acid"] .world-content .cork-leaderboard-row { border-inline-start:0; border-left:3px solid #689484; }
+@media (max-width:720px) {
+  .world-ranking__head,.challenge-hub-head { padding:16px; }
+  .world-content .challenge-hub-head .rank-card { flex:auto; }
+}
+@media (max-width:600px) {
+  .world-ranking .cork-leaderboard-row { display:grid; grid-template-columns:32px minmax(0,1fr) auto; gap:9px; padding:12px 9px; }
+  .world-ranking .cork-leaderboard-row__avatar { display:none; }
+  .world-ranking .cork-leaderboard-row .truncate { white-space:normal; overflow-wrap:anywhere; }
+  .world-ranking .world-rank-meta { flex-wrap:wrap; gap:4px 8px; }
+  .world-ranking .cork-leaderboard-row__score { flex-direction:column; gap:0; }
+  .world-ranking .cork-leaderboard-row__score svg { display:none; }
+  .world-ranking .cork-tabs { display:grid; width:100%; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .world-ranking .cork-tab { padding-inline:3px; justify-content:center; font-size:11px; letter-spacing:0; }
+}
+[data-theme="acid"] [data-cork-world] .world-profile-card { border-left:4px solid #89bda5; background:linear-gradient(100deg,#13211ff5,#10201fde); }
+.world-profile-card { overflow-wrap:anywhere; }

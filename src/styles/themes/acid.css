@@ -44,6 +44,11 @@
   --cork-shadow:       none;
   --cork-shadow-lg:    none;
   --cork-glow:         rgba(198, 255, 61, 0.35);
+  --cork-card-hover-y: -5px;
+  --cork-card-hover-scale: 1.018;
+  --cork-card-hover-shadow: 0 0 28px rgba(198, 255, 61, 0.2);
+  --cork-control-hover-y: -2px;
+  --cork-avatar-panel: #c6ff3d;
 
   /* ── Backdrop ── */
   --cork-backdrop:    rgba(7, 9, 8, 0.85);
@@ -56,8 +61,10 @@
   font-family: var(--cork-font-body) !important;
   background-image:
     linear-gradient(rgba(198, 255, 61, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(198, 255, 61, 0.04) 1px, transparent 1px);
+    linear-gradient(90deg, rgba(198, 255, 61, 0.04) 1px, transparent 1px),
+    linear-gradient(120deg, transparent 0 35%, rgba(255, 45, 120, 0.035) 50%, transparent 65%);
   background-size: 24px 24px;
+  animation: cork-grid-drift 14s linear infinite;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -69,24 +76,32 @@
   inset: 0;
   z-index: 9999;
   pointer-events: none;
-  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.12) 0 1px, transparent 1px 3px);
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.15) 0 1px, transparent 1px 3px);
   mix-blend-mode: overlay;
-  opacity: 0.25;
+  opacity: 0.32;
+  animation: cork-acid-scan 8s linear infinite;
 }
 
-/* ── Glow Blobs ── */
+/* ── Moving phosphor band ── */
 [data-theme="acid"] body::before {
   content: "";
   position: fixed;
+  inset: -40vh -20vw;
   z-index: 0;
   pointer-events: none;
-  width: 60vw;
-  height: 60vw;
-  border-radius: 50%;
-  filter: blur(90px);
-  top: -18vw;
-  right: -12vw;
-  background: radial-gradient(circle, rgba(198, 255, 61, 0.12), transparent 65%);
+  background: linear-gradient(118deg, transparent 34%, rgba(198, 255, 61, 0.1) 47%, rgba(255, 45, 120, 0.07) 54%, transparent 68%);
+  filter: blur(54px);
+  animation: cork-acid-band 12s ease-in-out infinite;
+}
+
+@keyframes cork-acid-scan {
+  from { background-position: 0 0; }
+  to { background-position: 0 180px; }
+}
+
+@keyframes cork-acid-band {
+  0%, 100% { transform: translate3d(-8%, -4%, 0) rotate(-3deg); opacity: 0.45; }
+  50% { transform: translate3d(8%, 5%, 0) rotate(-3deg); opacity: 0.92; }
 }
 
 /* ── Card with HUD corners ── */
@@ -121,6 +136,33 @@
 [data-theme="acid"] .cork-card:hover::before,
 [data-theme="acid"] .cork-card:hover::after {
   border-color: var(--cork-brand-hover);
+}
+
+[data-theme="acid"] .cork-card:hover {
+  transform: translateY(var(--cork-card-hover-y)) scale(var(--cork-card-hover-scale));
+  background: var(--cork-surface-2);
+  box-shadow: var(--cork-card-hover-shadow);
+}
+
+[data-theme="acid"] .cork-verdict-avatar__portrait {
+  color: #91a087;
+  background: transparent;
+}
+
+[data-theme="acid"] .cork-verdict-avatar__label {
+  color: #071005;
+}
+
+[data-theme="acid"] .cork-verdict-avatar--crown-major .cork-verdict-avatar__halo {
+  box-shadow: inset 0 0 18px rgba(198, 255, 61, 0.08), 0 0 16px rgba(198, 255, 61, 0.18);
+}
+
+[data-theme="acid"] .cork-verdict-avatar--clown-overwhelming .cork-verdict-avatar__halo {
+  box-shadow: inset 0 0 18px rgba(255, 45, 120, 0.08), 0 0 18px rgba(255, 45, 120, 0.2);
+}
+
+[data-theme="acid"] .cork-load-more {
+  box-shadow: 7px 7px 0 rgba(255, 45, 120, 0.75);
 }
 
 /* ── Panel with HUD corners ── */
@@ -339,6 +381,10 @@
   background-color: var(--cork-surface-3) !important;
 }
 
+[data-theme="acid"] .bg-gray-700 {
+  background-color: var(--cork-surface-3) !important;
+}
+
 [data-theme="acid"] .bg-gray-800 {
   background-color: var(--cork-surface) !important;
 }
@@ -348,6 +394,10 @@
 }
 
 [data-theme="acid"] .text-gray-900 {
+  color: var(--cork-text) !important;
+}
+
+[data-theme="acid"] .text-gray-800 {
   color: var(--cork-text) !important;
 }
 
@@ -365,6 +415,14 @@
 
 [data-theme="acid"] .text-gray-400 {
   color: var(--cork-text-mute) !important;
+}
+
+[data-theme="acid"] .text-gray-300 {
+  color: var(--cork-text-dim) !important;
+}
+
+[data-theme="acid"] .text-gray-200 {
+  color: var(--cork-text-dim) !important;
 }
 
 [data-theme="acid"] .text-white {
@@ -388,6 +446,10 @@
 }
 
 [data-theme="acid"] .border-gray-800 {
+  border-color: var(--cork-border) !important;
+}
+
+[data-theme="acid"] .border-gray-600 {
   border-color: var(--cork-border) !important;
 }
 
