@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useAuthStore } from '@/entities/auth'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useFriendsStore, type FriendRecord } from '@/entities/friends'
 
-type Tab = 'friends' | 'requests'
+type Tab = 'friends' | 'requests' | 'sent'
 
 function getInitials(name: string): string {
   return name.split(' ').map((w) => w[0] ?? '').join('').slice(0, 2).toUpperCase() || '?'
@@ -26,7 +27,7 @@ function Avatar({ name, avatar }: { name: string; avatar: string | null }) {
   )
 }
 
-function FriendRow({ record }: { record: FriendRecord }) {
+function FriendRow({ record, sent = false }: { record: FriendRecord; sent?: boolean }) {
   const { removeRecord } = useFriendsStore()
   const [busy, setBusy] = useState(false)
 
@@ -47,7 +48,7 @@ function FriendRow({ record }: { record: FriendRecord }) {
         className="cork-btn cork-btn-ghost text-sm px-3 py-1 flex-shrink-0"
         style={{ letterSpacing: '0.02em', textTransform: 'none' }}
       >
-        {busy ? '...' : 'Удалить'}
+        {busy ? '...' : sent ? 'Отозвать' : 'Удалить'}
       </button>
     </div>
   )
@@ -96,70 +97,62 @@ function RequestRow({ record }: { record: FriendRecord }) {
 }
 
 export function FriendsPage() {
-  const [tab, setTab] = useState<Tab>('friends')
-  const { outgoing, incoming, isLoading } = useFriendsStore()
-
-  const friends = [
-    ...outgoing.filter((r) => r.status === 'accepted'),
-    ...incoming.filter((r) => r.status === 'accepted'),
-  ]
-  const pendingRequests = incoming.filter((r) => r.status === 'pending')
+  const user = useAuthStore(state => state.user)
+  const [params, setParams] = useSearchParams()
+  const selected = params.get('tab')
+  const tab: Tab = selected === 'requests' || selected === 'sent' ? selected : 'friends'
+  const { outgoing, incoming, isLoading, currentUserId } = useFriendsStore()
+  const ownRecords = Boolean(user && user.id === currentUserId)
+  const friends = ownRecords ? [...outgoing, ...incoming]
+    .filter(record => record.status === 'accepted')
+    .sort((a, b) => a.profile.name.localeCompare(b.profile.name, 'ru')) : []
+  const requests = ownRecords ? incoming.filter(record => record.status === 'pending') : []
+  const sent = ownRecords ? outgoing.filter(record => record.status === 'pending') : []
+  const tabs = [
+    { id: 'friends', label: 'Мои друзья', records: friends },
+    { id: 'requests', label: 'Входящие', records: requests },
+    { id: 'sent', label: 'Отправленные', records: sent },
+  ] as const
+  const records = tab === 'requests' ? requests : tab === 'sent' ? sent : friends
 
   return (
-    <div className="mx-auto max-w-2xl py-6 px-3">
-      <h1 className="cork-head" style={{ marginBottom: '16px' }}>Друзья</h1>
-
-      <div className="cork-tabs" style={{ marginBottom: '16px', borderBottom: '1px solid var(--cork-border-light)' }}>
-        <button
-          type="button"
-          onClick={() => setTab('friends')}
-          className={`cork-tab ${tab === 'friends' ? 'active' : ''}`}
-        >
-          Мои друзья
-          {friends.length > 0 && (
-            <span className="ml-1.5 text-xs" style={{ color: 'var(--cork-text-mute)' }}>({friends.length})</span>
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('requests')}
-          className={`cork-tab relative ${tab === 'requests' ? 'active' : ''}`}
-        >
-          Входящие заявки
-          {pendingRequests.length > 0 && (
-            <span
-              className="ml-1.5 inline-flex items-center justify-center rounded-full text-[10px] font-bold w-4 h-4"
-              style={{ background: 'var(--cork-clown)', color: '#fff' }}
-            >
-              {pendingRequests.length}
-            </span>
-          )}
-        </button>
-      </div>
-
-      {isLoading ? (
-        <div className="py-8 text-center text-sm" style={{ color: 'var(--cork-text-mute)' }}>Загрузка...</div>
-      ) : tab === 'friends' ? (
-        friends.length === 0 ? (
-          <div className="cork-empty">
-            Друзей пока нет. Найдите людей через поиск на ленте!
+    <section className="directory mx-auto">
+      <header className="directory-heading">
+        <div>
+          <h1>Друзья</h1>
+          <p>Ваши контакты и приглашения в одном месте.</p>
+        </div>
+        {user && <Link className="cork-btn cork-btn-primary" to="/search">Найти человека</Link>}
+      </header>
+      {user ? (
+        <>
+          <div className="source-line">
+            <div className="source-tabs" role="group" aria-label="Список друзей">
+              {tabs.map(item => <button key={item.id} type="button" className="source-choice"
+                aria-pressed={tab === item.id} onClick={() => setParams(item.id === 'friends' ? {} : { tab: item.id })}>
+                {item.label} <small>{item.records.length}</small>
+              </button>)}
+            </div>
           </div>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {friends.map((r) => <FriendRow key={r.id} record={r} />)}
-          </div>
-        )
+          {isLoading ? <p className="directory-message">Загрузка контактов…</p>
+            : records.length > 0 ? <div className="directory-list">
+              {records.map(record => tab === 'requests'
+                ? <RequestRow key={record.id} record={record} />
+                : <FriendRow key={record.id} record={record} sent={tab === 'sent'} />)}
+            </div> : <div className="directory-message">
+              {tab === 'requests' ? 'Новых приглашений нет.' : tab === 'sent'
+                ? 'Отправленных приглашений пока нет.' : 'Пока никого нет. Найдите знакомого по имени и отправьте приглашение.'}
+            </div>}
+          <Link className="community-link directory-feed-link" to="/feed?source=friends">Перейти к заявкам друзей →</Link>
+        </>
       ) : (
-        pendingRequests.length === 0 ? (
-          <div className="cork-empty">
-            Новых заявок нет
-          </div>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {pendingRequests.map((r) => <RequestRow key={r.id} record={r} />)}
-          </div>
-        )
+        <div className="directory-invite">
+          <div className="contact-illustration" aria-hidden="true"><i /><i /></div>
+          <div><h2>Соберите свой круг</h2>
+          <p>После входа вы сможете найти знакомых, принять приглашения и читать их заявки в отдельной ленте.</p>
+          <Link className="cork-btn cork-btn-primary" to="/login" state={{ returnTo: '/friends' }}>Войти</Link></div>
+        </div>
       )}
-    </div>
+    </section>
   )
 }

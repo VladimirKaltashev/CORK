@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { getSelectableThemes, useThemeStore } from '@/entities/theme'
+import { FeedNavigation } from './FeedNavigation'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/entities/auth'
 import { useProfileStore } from '@/entities/profile'
@@ -12,10 +14,11 @@ function getInitials(name: string): string {
 }
 
 export function Header() {
-  const [menuOpen, setMenuOpen] = useState(false)
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
   const { token, user, logout } = useAuthStore()
+  const theme = useThemeStore(s => s.theme)
+  const setTheme = useThemeStore(s => s.setTheme)
   const navigate = useNavigate()
   const { loadProfile, getProfile } = useProfileStore()
   const startOnboarding = useOnboardingStore((s) => s.start)
@@ -49,41 +52,35 @@ export function Header() {
     logout()
     showToast('success', 'Вы вышли из системы')
     navigate('/login')
-    setMenuOpen(false)
     setDropdownOpen(false)
   }
 
   return (
+    <>
     <header className="cork-header">
       <div className="cork-header__inner">
         {/* Brand */}
         <NavLink to="/feed" className="cork-header__brand">
+          <i className="feed-brand-mark" aria-hidden="true" />
           <span>CORK</span>
         </NavLink>
 
         {/* Desktop nav — center */}
-        <nav className="cork-header__nav">
-          <NavLink to="/feed" className={({ isActive }) => `cork-nav-link ${isActive ? 'active' : ''}`}>
-            Арена
-          </NavLink>
-          <NavLink to="/me" className={({ isActive }) => `cork-nav-link ${isActive ? 'active' : ''}`}>
-            Моё
-          </NavLink>
-          <NavLink to="/challenges" className={({ isActive }) => `cork-nav-link ${isActive ? 'active' : ''}`}>
-            Челленджи
-          </NavLink>
-          <NavLink to="/leaderboard" className={({ isActive }) => `cork-nav-link ${isActive ? 'active' : ''}`}>
-            Рейтинг
-          </NavLink>
-          <NavLink to="/profile/me" className={({ isActive }) => `cork-nav-link ${isActive ? 'active' : ''}`}>
-            Профиль
-          </NavLink>
-        </nav>
+        <FeedNavigation signedIn={Boolean(token)} />
 
         {/* Desktop actions — right */}
         <div className="cork-header__actions">
+          <label className="world-picker">
+            <i aria-hidden="true" />
+            <select aria-label="Оформление" value={theme} onChange={event => {
+              const choice = getSelectableThemes().find(option => option.id === event.target.value)
+              if (choice) setTheme(choice.id)
+            }}>
+              {getSelectableThemes().map(world => <option key={world.id} value={world.id}>{world.name}</option>)}
+            </select>
+          </label>
           {/* Search */}
-          <button
+          {token && <button
             type="button"
             onClick={() => navigate('/search')}
             className="cork-icon-btn"
@@ -92,7 +89,8 @@ export function Header() {
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
-          </button>
+            <span className="feed-action-label">Поиск</span>
+          </button>}
 
           {/* Create + */}
           {token && (
@@ -100,20 +98,27 @@ export function Header() {
               type="button"
               onClick={openCreateDialog}
               className="cork-create-btn"
-              aria-label="Вынести на суд"
+              aria-label="Новая заявка"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
               </svg>
+              <span className="feed-action-label">Заявка</span>
             </button>
           )}
 
           {token ? (
-            <div ref={dropdownRef} className="relative">
+            <div ref={dropdownRef} className="relative" onKeyDown={(event) => {
+              if (event.key === 'Escape' && dropdownOpen) {
+                setDropdownOpen(false)
+                dropdownRef.current?.querySelector('button')?.focus()
+              }
+            }}>
               <button
                 type="button"
                 onClick={() => setDropdownOpen((v) => !v)}
                 className="cork-avatar relative"
+                aria-expanded={dropdownOpen}
                 aria-label="Меню профиля"
               >
                 {avatar ? (
@@ -133,10 +138,10 @@ export function Header() {
                   <div className="px-4 py-2 border-b" style={{ borderColor: 'var(--cork-border-light)' }}>
                     <p className="text-xs font-medium truncate" style={{ color: 'var(--cork-text)' }}>{name}</p>
                   </div>
-                  <NavLink to="/me" onClick={() => setDropdownOpen(false)}>Моё</NavLink>
+                  <NavLink to="/me" onClick={() => setDropdownOpen(false)}>Мои заявки</NavLink>
                   <NavLink to="/profile/me" onClick={() => setDropdownOpen(false)}>Мой профиль</NavLink>
                   <NavLink to="/friends" onClick={() => setDropdownOpen(false)}>
-                    Заявки
+                    Друзья
                     {pendingCount > 0 && (
                       <span className="ml-1.5 inline-flex items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold" style={{ background: 'var(--cork-clown)', color: '#fff' }}>
                         {pendingCount}
@@ -161,44 +166,9 @@ export function Header() {
           )}
         </div>
 
-        {/* Mobile actions — hamburger only */}
-        <div className="cork-header__mobile">
-          <button
-            type="button"
-            className="cork-icon-btn"
-            aria-label={menuOpen ? 'Закрыть меню' : 'Открыть меню'}
-            onClick={() => setMenuOpen((v) => !v)}
-          >
-            <span className="text-xl">{menuOpen ? '✕' : '☰'}</span>
-          </button>
-        </div>
       </div>
-
-      {/* Mobile nav */}
-      {menuOpen && (
-        <nav className="cork-mobile-nav">
-          <NavLink to="/feed" onClick={() => setMenuOpen(false)} className={({ isActive }) => isActive ? 'active' : ''}>Арена</NavLink>
-          <NavLink to="/me" onClick={() => setMenuOpen(false)} className={({ isActive }) => isActive ? 'active' : ''}>Моё</NavLink>
-          <NavLink to="/challenges" onClick={() => setMenuOpen(false)} className={({ isActive }) => isActive ? 'active' : ''}>Челленджи</NavLink>
-          <NavLink to="/leaderboard" onClick={() => setMenuOpen(false)} className={({ isActive }) => isActive ? 'active' : ''}>Рейтинг</NavLink>
-          <NavLink to="/profile/me" onClick={() => setMenuOpen(false)} className={({ isActive }) => isActive ? 'active' : ''}>Профиль</NavLink>
-          {token && user?.role === 'admin' && (
-            <NavLink to="/admin" onClick={() => setMenuOpen(false)} className={({ isActive }) => isActive ? 'active' : ''}>Модерация</NavLink>
-          )}
-          <div className="separator" />
-          {token ? (
-            <>
-              <NavLink to="/settings" onClick={() => setMenuOpen(false)} className={({ isActive }) => isActive ? 'active' : ''}>Настройки</NavLink>
-              <button type="button" onClick={handleLogout} className="text-[var(--cork-clown)]">Выйти</button>
-            </>
-          ) : (
-            <>
-              <NavLink to="/login" onClick={() => setMenuOpen(false)}>Войти</NavLink>
-              <NavLink to="/register" onClick={() => setMenuOpen(false)}>Регистрация</NavLink>
-            </>
-          )}
-        </nav>
-      )}
     </header>
+    <FeedNavigation mobile signedIn={Boolean(token)} />
+    </>
   )
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { Header } from '@/widgets/Layout/Header'
 import { ProtectedRoute } from '@/app/router/ProtectedRoute'
 import { PublicRoute } from '@/app/router/PublicRoute'
 import { useAuthStore } from '@/entities/auth'
@@ -27,6 +28,23 @@ vi.mock('@/shared/lib/supabase', () => ({
 describe('Routes integration', () => {
   beforeEach(() => {
     useAuthStore.setState({ token: null, user: null, isLoading: true })
+  })
+
+  it('keeps the main destinations available and highlights nested challenge routes', () => {
+    render(
+      <MemoryRouter initialEntries={['/challenges/example']}>
+        <Header />
+      </MemoryRouter>,
+    )
+    const desktop = within(screen.getByRole('banner'))
+    expect(desktop.getByRole('link', { name: 'Челленджи' })).toHaveAttribute('aria-current', 'page')
+    fireEvent.click(desktop.getByRole('link', { name: 'Рейтинг' }))
+    const menus = screen.getAllByRole('navigation', { name: 'Основная навигация' })
+    expect(menus).toHaveLength(2)
+    for (const menu of menus) {
+      expect(within(menu).getByRole('link', { name: 'Рейтинг' })).toHaveAttribute('aria-current', 'page')
+      expect(within(menu).getByRole('link', { name: 'Лента' })).toHaveAttribute('href', '/feed')
+    }
   })
 
   it('shows loading when auth is initializing', () => {

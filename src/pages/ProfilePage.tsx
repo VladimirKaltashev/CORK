@@ -149,7 +149,7 @@ export function ProfilePage() {
     <div className="mx-auto max-w-2xl py-4 px-3 flex flex-col gap-4">
 
       {/* Header card */}
-      <div className="cork-card">
+      <div className="cork-card world-profile-card">
         <div className="flex items-start gap-4">
           <div className="flex-shrink-0">
             <AvatarUpload
@@ -162,11 +162,13 @@ export function ProfilePage() {
           </div>
 
           <div className="flex-1 min-w-0">
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex flex-wrap items-start justify-between gap-2">
               <h1 className="text-2xl font-bold leading-tight" style={{ color: 'var(--cork-text)' }}>{liveProfile.name}</h1>
               <div className="flex gap-2 flex-shrink-0">
                 {isOwn ? (
                   <Button onClick={() => setShowEdit(true)}>Редактировать</Button>
+                ) : !authUser ? (
+                  <Link to="/login" className="cork-link text-sm">Войти, чтобы добавить в друзья</Link>
                 ) : (() => {
                   const rel = getRelationship(profileId)
                   if (!rel) return (

@@ -5,26 +5,30 @@ import { OnboardingTour, OnboardingAutoStart } from '@/features/onboarding'
 import { AddAchievementModal } from '@/features/profile/AddAchievementModal'
 import { useAuthStore } from '@/entities/auth'
 import { useCreateAchievementDialog } from '@/entities/achievements/createDialog'
-import { useThemeStore } from '@/entities/theme'
+import { CursorSmear, useThemeStore } from '@/entities/theme'
 
 export function Layout() {
+  const theme = useThemeStore(s => s.theme)
+  const ambientMotion = useThemeStore(s => s.ambientMotion)
   const { token } = useAuthStore()
   const isDialogOpen = useCreateAchievementDialog((s) => s.isOpen)
   const closeDialog = useCreateAchievementDialog((s) => s.close)
-  const theme = useThemeStore((s) => s.theme)
-
-  const isAcid = theme === 'acid'
-
   return (
-    <div className="flex min-h-screen flex-col" style={{ background: 'var(--cork-bg)', color: 'var(--cork-text)' }}>
+    <div data-cork-world="" className="flex min-h-screen flex-col" style={{ background: 'var(--cork-bg)', color: 'var(--cork-text)' }}>
+      <div className="world-scenery" aria-hidden="true" data-motion={ambientMotion ? 'on' : 'off'}>
+        {theme === 'acid' && <><i className="skycar" /><i className="skycar skycar--far" /><i className="skycar skycar--return" /></>}
+        {theme === 'obsidian' && <><i className="crystal-glint" /><i className="crystal-glint crystal-glint--right" /></>}
+        {theme === 'blueprint' && <i className="drafting-compass" />}
+      </div>
+      <CursorSmear />
       <Header />
-      <main className={isAcid ? 'flex-1' : 'mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8'}>
+      <main id="page-content" className="world-content flex-1">
         <Outlet />
       </main>
       <ToastContainer />
       {token && <OnboardingAutoStart />}
       <OnboardingTour />
-      {token && isDialogOpen && <AddAchievementModal onClose={closeDialog} />}
+      {token && isDialogOpen && <AddAchievementModal feed onClose={closeDialog} />}
     </div>
   )
 }

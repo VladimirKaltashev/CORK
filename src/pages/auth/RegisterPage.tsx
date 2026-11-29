@@ -39,7 +39,7 @@ export function RegisterPage() {
   const inputStyle = { background: 'var(--cork-surface)', color: 'var(--cork-text)' }
 
   return (
-    <div className="mx-auto mt-12 w-full max-w-sm">
+    <div className="world-auth mx-auto mt-12 w-full max-w-sm">
       <h1 className="mb-6 text-center text-2xl font-bold" style={{ color: 'var(--cork-text)' }}>Регистрация</h1>
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>

@@ -28,6 +28,8 @@ interface FriendsState {
   pendingIncomingCount: () => number
 }
 
+let latestLoad = 0
+
 export const useFriendsStore = create<FriendsState>()((set, get) => ({
   currentUserId: null,
   outgoing: [],
@@ -35,7 +37,12 @@ export const useFriendsStore = create<FriendsState>()((set, get) => ({
   isLoading: false,
 
   loadFriendships: async (myId) => {
-    set({ isLoading: true, currentUserId: myId })
+    const request = ++latestLoad
+    set(state => ({
+      isLoading: true,
+      currentUserId: myId,
+      ...(state.currentUserId === myId ? {} : { incoming: [], outgoing: [] }),
+    }))
     try {
       const { data: records, error } = await supabase
         .from('friends')
@@ -80,11 +87,11 @@ export const useFriendsStore = create<FriendsState>()((set, get) => ({
         else incoming.push(record)
       }
 
-      set({ outgoing, incoming })
+      if (request === latestLoad && get().currentUserId === myId) set({ outgoing, incoming })
     } catch {
-      showToast('error', 'Не удалось загрузить список друзей')
+      if (request === latestLoad) showToast('error', 'Не удалось загрузить список друзей')
     } finally {
-      set({ isLoading: false })
+      if (request === latestLoad) set({ isLoading: false })
     }
   },
 

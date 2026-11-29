@@ -164,7 +164,7 @@ export function AdminPage() {
                     <span className="text-xs uppercase tracking-wide" style={{ color: 'var(--cork-text-mute)' }}>{ach.category}</span>
                     <span className="text-xs" style={{ color: 'var(--cork-text-mute)' }}>· {ach.year}</span>
                   </div>
-                  <ClaimBadge type={claim.type} subjectName={claim.subjectName} thread={claim.thread} className="mb-1" />
+                  <ClaimBadge feed type={claim.type} subjectName={claim.subjectName} thread={claim.thread} className="mb-1" />
                   <h2 className="text-base font-semibold" style={{ color: 'var(--cork-text)' }}>{ach.title}</h2>
                   <p className="text-sm mt-1" style={{ color: 'var(--cork-text-dim)' }}>{ach.description}</p>
 

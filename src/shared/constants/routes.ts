@@ -19,3 +19,7 @@ export const ROUTES = {
   SETTINGS: '/settings',
   NOT_FOUND: '*',
 } as const
+
+export function loginDestination(returnTo: unknown, fallback: string) {
+  return returnTo === ROUTES.FRIENDS || returnTo === '/feed?source=friends' ? returnTo : fallback
+}

@@ -1,14 +1,15 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/entities/auth'
 import { loginSchema, type LoginFormData } from '@/shared/schemas/auth'
 import { showToast } from '@/shared/lib/toast'
-import { ROUTES } from '@/shared/constants/routes'
+import { loginDestination, ROUTES } from '@/shared/constants/routes'
 import { cn } from '@/shared/lib/cn'
 
 export function LoginPage() {
   const navigate = useNavigate()
+  const { state } = useLocation()
   const { login } = useAuthStore()
 
   const {
@@ -20,7 +21,7 @@ export function LoginPage() {
   const onSubmit = async (data: LoginFormData) => {
     try {
       await login(data.email, data.password)
-      navigate('/feed', { replace: true })
+      navigate(loginDestination(state?.returnTo, ROUTES.FEED), { replace: true })
       showToast('success', 'Вход выполнен')
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Неверный email или пароль'
@@ -32,7 +33,7 @@ export function LoginPage() {
   const inputStyle = { background: 'var(--cork-surface)', color: 'var(--cork-text)' }
 
   return (
-    <div className="mx-auto mt-16 w-full max-w-sm">
+    <div className="world-auth mx-auto mt-16 w-full max-w-sm">
       <h1 className="mb-6 text-center text-2xl font-bold" style={{ color: 'var(--cork-text)' }}>Вход</h1>
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>

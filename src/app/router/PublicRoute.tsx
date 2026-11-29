@@ -1,8 +1,10 @@
-import { Navigate, Outlet } from 'react-router-dom'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuthStore } from '@/entities/auth'
-import { ROUTES } from '@/shared/constants/routes'
+import { loginDestination, ROUTES } from '@/shared/constants/routes'
 
 export function PublicRoute() {
   const token = useAuthStore((s) => s.token)
-  return token ? <Navigate to={ROUTES.HOME} replace /> : <Outlet />
+  const { state } = useLocation()
+  const afterLogin = loginDestination(state?.returnTo, ROUTES.HOME)
+  return token ? <Navigate to={afterLogin} replace /> : <Outlet />
 }
