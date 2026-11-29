@@ -1,7 +1,7 @@
 import { Outlet } from 'react-router-dom'
 import { Header } from './Header'
 import { ToastContainer } from '@/shared/ui/Toast'
-import { OnboardingTour, OnboardingAutoStart } from '@/features/onboarding'
+import { Onboarding } from '@/features/onboarding'
 import { ClaimComposer } from '@/features/claims/ClaimComposer'
 import { useAuthStore } from '@/entities/auth'
 import { useCreateClaimDialog } from '@/features/claims/createDialog'
@@ -26,8 +26,7 @@ export function Layout() {
         <Outlet />
       </main>
       <ToastContainer />
-      {token && <OnboardingAutoStart />}
-      <OnboardingTour />
+      <Onboarding composerOpen={isDialogOpen} />
       {token && isDialogOpen && <ClaimComposer onClose={closeDialog} />}
     </div>
   )

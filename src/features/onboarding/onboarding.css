@@ -1,0 +1,102 @@
+.cork-onboarding {
+  position: fixed;
+  inset: 0;
+  width: min(32rem, calc(100% - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  margin: auto;
+  padding: clamp(1rem, 5vw, 1.75rem);
+  overflow: auto;
+  border: 1px solid var(--cork-frame);
+  border-top-width: 3px;
+  border-radius: var(--cork-radius-card);
+  background: var(--cork-surface);
+  color: var(--cork-text);
+  box-shadow: var(--cork-shadow-lg);
+  font-family: var(--cork-font-body);
+}
+
+.cork-onboarding::backdrop {
+  background: rgb(6 7 10 / 72%);
+}
+
+.cork-onboarding__bar,
+.cork-onboarding__actions,
+.cork-onboarding__votes,
+.cork-onboarding__argument {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.cork-onboarding__bar {
+  justify-content: space-between;
+  color: var(--cork-text-dim);
+  font-size: 0.8125rem;
+}
+
+.cork-onboarding__copy {
+  margin-block: 1.25rem;
+}
+
+.cork-onboarding__copy h2 {
+  margin-block-end: 0.5rem;
+  color: var(--cork-text);
+  font: 700 clamp(1.375rem, 5vw, 1.875rem) / 1.15 var(--cork-font-display);
+}
+
+.cork-onboarding__copy p {
+  color: var(--cork-text-dim);
+  line-height: 1.55;
+}
+
+.cork-onboarding__example {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.875rem;
+  border: 1px solid var(--cork-border);
+  border-radius: var(--cork-radius-card);
+  background: var(--cork-surface-2);
+  color: var(--cork-text);
+  font-size: 0.875rem;
+}
+
+.cork-onboarding__example small {
+  color: var(--cork-text-dim);
+}
+
+.cork-onboarding__votes svg,
+.cork-onboarding__argument svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+  color: var(--cork-brand);
+}
+
+.cork-onboarding__crown {
+  --guide-vote: var(--cork-king);
+}
+
+.cork-onboarding__clown {
+  --guide-vote: var(--cork-clown);
+}
+
+.cork-onboarding__votes svg {
+  color: var(--guide-vote);
+}
+
+.cork-onboarding__votes [aria-pressed="true"] {
+  border-color: var(--guide-vote);
+  background: color-mix(in srgb, var(--guide-vote) 18%, var(--cork-surface));
+  color: var(--cork-text);
+}
+
+.cork-onboarding__actions {
+  justify-content: flex-end;
+  margin-block-start: 1.25rem;
+}
+
+.cork-onboarding :focus-visible {
+  outline: 2px solid var(--cork-brand);
+  outline-offset: 2px;
+}

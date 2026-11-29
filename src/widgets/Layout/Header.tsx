@@ -152,7 +152,12 @@ export function Header() {
                   {token && user?.role === 'admin' && (
                     <NavLink to="/admin" onClick={() => setDropdownOpen(false)}>Модерация</NavLink>
                   )}
-                  <button type="button" onClick={() => { setDropdownOpen(false); startOnboarding() }}>Подсказки</button>
+                  {user && (
+                    <button type="button" onClick={() => {
+                      setDropdownOpen(false)
+                      startOnboarding(user.id)
+                    }}>Как играть</button>
+                  )}
                   <div className="separator" />
                   <button type="button" onClick={handleLogout} className="danger">Выйти</button>
                 </div>

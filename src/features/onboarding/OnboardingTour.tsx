@@ -1,155 +1,135 @@
-import { useEffect, useLayoutEffect, useState, type CSSProperties } from 'react'
-import { useOnboardingStore } from './store'
-import { onboardingSteps } from './steps'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useAuthStore } from '@/entities/auth'
+import type { ReactionKind } from '@/entities/reactions'
+import { useCreateClaimDialog } from '@/features/claims/createDialog'
+import { ROUTES } from '@/shared/constants/routes'
+import { ArgumentsIcon, ClownHatIcon, CrownMarkIcon } from '@/shared/ui'
+import { shouldShowOnboarding, useOnboardingStore } from './store'
+import './onboarding.css'
 
-interface Rect {
-  top: number
-  left: number
-  width: number
-  height: number
-}
+const steps = [
+  {
+    title: 'Вынеси историю на суд',
+    description: 'Расскажи о достижении, фейле или находке. Добавь фото или ссылку, если они помогут другим разобраться. Заявка сразу появится в ленте, а свои публикации ты найдёшь в «Моих заявках».',
+  },
+  {
+    title: 'Попробуй вынести вердикт',
+    description: 'Поддержи заявку короной за один голос или поставь колпак за два. На неделю у тебя 10 голосов. Нажми ещё раз, чтобы снять реакцию.',
+  },
+  {
+    title: 'Объясни свою позицию',
+    description: 'Открой «Аргументы» под карточкой и напиши, почему ты так решил. Там же можно добавить нейтральный комментарий. Вердикт относится к заявке.',
+  },
+] as const
 
-const PAD = 8
-const TOOLTIP_WIDTH = 320
-const TOOLTIP_HEIGHT_ESTIMATE = 200
+function GuideDialog({ userId }: { userId: string }) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const [step, setStep] = useState(0)
+  const [reaction, setReaction] = useState<ReactionKind | null>(null)
+  const complete = useOnboardingStore((state) => state.complete)
+  const openComposer = useCreateClaimDialog((state) => state.open)
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const { title, description } = steps[step]
+  const last = step === steps.length - 1
 
-function getTargetRect(selector: string | null): Rect | null {
-  if (!selector) return null
-  const el = document.querySelector<HTMLElement>(selector)
-  if (!el) return null
-  const r = el.getBoundingClientRect()
-  if (r.width === 0 || r.height === 0) return null
-  return { top: r.top, left: r.left, width: r.width, height: r.height }
-}
+  useEffect(() => {
+    const dialog = dialogRef.current
+    dialog?.showModal()
+    return () => dialog?.close()
+  }, [])
 
-export function OnboardingTour() {
-  const { isActive, step, next, prev, finish } = useOnboardingStore()
-  const [rect, setRect] = useState<Rect | null>(null)
-  const current = onboardingSteps[step]
-  const isLast = step === onboardingSteps.length - 1
-
-  useLayoutEffect(() => {
-    if (!isActive) return
-    const update = () => setRect(getTargetRect(current.target))
-    update()
-    window.addEventListener('resize', update)
-    window.addEventListener('scroll', update, true)
-    return () => {
-      window.removeEventListener('resize', update)
-      window.removeEventListener('scroll', update, true)
-    }
-  }, [isActive, current.target])
-
-  if (!isActive) return null
-
-  const tooltipStyle: CSSProperties = (() => {
-    if (!rect) {
-      return { top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }
-    }
-    const spaceBelow = window.innerHeight - (rect.top + rect.height)
-    const goesBelow = spaceBelow > TOOLTIP_HEIGHT_ESTIMATE + 24
-    const top = goesBelow
-      ? rect.top + rect.height + PAD + 12
-      : Math.max(12, rect.top - TOOLTIP_HEIGHT_ESTIMATE - 12)
-    const left = Math.min(
-      Math.max(12, rect.left),
-      window.innerWidth - TOOLTIP_WIDTH - 12,
-    )
-    return { top, left }
-  })()
+  function createClaim() {
+    complete(userId)
+    if (pathname !== ROUTES.FEED) navigate(ROUTES.FEED)
+    openComposer()
+  }
 
   return (
-    <>
-      {rect ? (
-        <>
-          <div
-            className="fixed inset-x-0 top-0 bg-black/60 z-[1000]"
-            style={{ height: Math.max(0, rect.top - PAD) }}
-          />
-          <div
-            className="fixed inset-x-0 bottom-0 bg-black/60 z-[1000]"
-            style={{ top: rect.top + rect.height + PAD }}
-          />
-          <div
-            className="fixed left-0 bg-black/60 z-[1000]"
-            style={{
-              top: rect.top - PAD,
-              height: rect.height + PAD * 2,
-              width: Math.max(0, rect.left - PAD),
-            }}
-          />
-          <div
-            className="fixed right-0 bg-black/60 z-[1000]"
-            style={{
-              top: rect.top - PAD,
-              height: rect.height + PAD * 2,
-              left: rect.left + rect.width + PAD,
-            }}
-          />
-          <div
-            className="fixed rounded-md pointer-events-none z-[1001]"
-            style={{
-              top: rect.top - PAD,
-              left: rect.left - PAD,
-              width: rect.width + PAD * 2,
-              height: rect.height + PAD * 2,
-              boxShadow: '0 0 0 2px rgba(99, 102, 241, 0.9), 0 0 0 4px rgba(255, 255, 255, 0.4)',
-            }}
-          />
-        </>
-      ) : (
-        <div className="fixed inset-0 bg-black/60 z-[1000]" />
+    <dialog
+      ref={dialogRef}
+      className="cork-onboarding"
+      aria-labelledby="cork-onboarding-title"
+      onCancel={(event) => {
+        event.preventDefault()
+        complete(userId)
+      }}
+    >
+      <div className="cork-onboarding__bar">
+        <span>Шаг {step + 1} из {steps.length}</span>
+        <button type="button" className="cork-btn cork-btn-ghost" onClick={() => complete(userId)}>
+          {last ? 'Закрыть' : 'Пропустить'}
+        </button>
+      </div>
+
+      <div aria-live="polite" className="cork-onboarding__copy">
+        <h2 id="cork-onboarding-title">{title}</h2>
+        <p>{description}</p>
+      </div>
+
+      {step === 1 && (
+        <div className="cork-onboarding__example" aria-label="Пример заявки">
+          <p>Собрал куб за 12 секунд с первой попытки</p>
+          <div className="cork-onboarding__votes">
+            <button
+              type="button"
+              className="cork-btn cork-onboarding__crown"
+              aria-pressed={reaction === 'crown'}
+              onClick={() => setReaction((current) => current === 'crown' ? null : 'crown')}
+            >
+              <CrownMarkIcon /> Корона
+            </button>
+            <button
+              type="button"
+              className="cork-btn cork-onboarding__clown"
+              aria-pressed={reaction === 'clown'}
+              onClick={() => setReaction((current) => current === 'clown' ? null : 'clown')}
+            >
+              <ClownHatIcon /> Колпак
+            </button>
+          </div>
+          <small>Пробный вердикт. Бюджет останется прежним.</small>
+        </div>
       )}
 
-      <div
-        className="fixed z-[1002] w-80 max-w-[calc(100vw-24px)] rounded-lg bg-white shadow-2xl p-4"
-        style={tooltipStyle}
-      >
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-medium text-gray-500">
-            {step + 1} / {onboardingSteps.length}
-          </span>
-          <button
-            type="button"
-            onClick={finish}
-            className="text-xs text-gray-400 hover:text-gray-600 transition-colors"
-          >
-            Пропустить
-          </button>
+      {last && (
+        <div className="cork-onboarding__example">
+          <div className="cork-onboarding__argument">
+            <ArgumentsIcon />
+            <span>«Поставил корону за скорость. Есть видео сборки?»</span>
+          </div>
         </div>
-        <h3 className="text-base font-semibold text-gray-900">{current.title}</h3>
-        <p className="mt-1 text-sm text-gray-600">{current.description}</p>
-        <div className="mt-4 flex items-center justify-between gap-2">
-          <button
-            type="button"
-            disabled={step === 0}
-            onClick={prev}
-            className="text-sm px-3 py-1.5 rounded-md text-gray-600 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-          >
-            Назад
-          </button>
-          <button
-            type="button"
-            onClick={isLast ? finish : next}
-            className="text-sm px-4 py-1.5 rounded-md bg-indigo-600 text-white font-medium hover:bg-indigo-700 transition-colors"
-          >
-            {isLast ? 'Готово' : 'Дальше'}
-          </button>
-        </div>
+      )}
+
+      <div className="cork-onboarding__actions">
+        {step > 0 && (
+          <button type="button" className="cork-btn" onClick={() => setStep(step - 1)}>Назад</button>
+        )}
+        <button
+          type="button"
+          className="cork-btn cork-btn-primary"
+          onClick={last ? createClaim : () => setStep(step + 1)}
+        >
+          {last ? 'Создать заявку' : 'Дальше'}
+        </button>
       </div>
-    </>
+    </dialog>
   )
 }
 
-export function OnboardingAutoStart() {
-  const { isActive, start, shouldShow } = useOnboardingStore()
+export function Onboarding({ composerOpen }: { composerOpen: boolean }) {
+  const userId = useAuthStore((state) => state.user?.id)
+  const activeUserId = useOnboardingStore((state) => state.activeUserId)
+  const start = useOnboardingStore((state) => state.start)
+  const { pathname } = useLocation()
 
   useEffect(() => {
-    if (isActive) return
-    if (!shouldShow()) return
-    const t = setTimeout(() => start(), 500)
-    return () => clearTimeout(t)
-  }, [isActive, start, shouldShow])
+    if (userId && pathname === ROUTES.FEED && !composerOpen && shouldShowOnboarding(userId)) {
+      start(userId)
+    }
+  }, [userId, pathname, composerOpen, start])
 
-  return null
+  if (!userId || activeUserId !== userId || composerOpen) return null
+  return <GuideDialog key={userId} userId={userId} />
 }

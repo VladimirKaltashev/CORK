@@ -1,33 +1,34 @@
 import { create } from 'zustand'
 
-const STORAGE_KEY = 'onboarding_v1_completed'
+const completedInSession = new Set<string>()
+const storageKey = (userId: string) => `cork_onboarding_v2:${userId}`
 
-interface OnboardingState {
-  isActive: boolean
-  step: number
-  start: () => void
-  next: () => void
-  prev: () => void
-  finish: () => void
-  shouldShow: () => boolean
+export function shouldShowOnboarding(userId: string): boolean {
+  if (completedInSession.has(userId)) return false
+
+  try {
+    return localStorage.getItem(storageKey(userId)) !== '1'
+  } catch {
+    return true
+  }
 }
 
-export const useOnboardingStore = create<OnboardingState>()((set, get) => ({
-  isActive: false,
-  step: 0,
+interface OnboardingState {
+  activeUserId: string | null
+  start: (userId: string) => void
+  complete: (userId: string) => void
+}
 
-  start: () => set({ isActive: true, step: 0 }),
-
-  next: () => set({ step: get().step + 1 }),
-
-  prev: () => set({ step: Math.max(0, get().step - 1) }),
-
-  finish: () => {
-    try { localStorage.setItem(STORAGE_KEY, '1') } catch { /* ignore quota */ }
-    set({ isActive: false, step: 0 })
-  },
-
-  shouldShow: () => {
-    try { return localStorage.getItem(STORAGE_KEY) !== '1' } catch { return true }
+export const useOnboardingStore = create<OnboardingState>()((set) => ({
+  activeUserId: null,
+  start: (userId) => set({ activeUserId: userId }),
+  complete: (userId) => {
+    completedInSession.add(userId)
+    try {
+      localStorage.setItem(storageKey(userId), '1')
+    } catch {
+      // The session cache still remembers the dismissal.
+    }
+    set({ activeUserId: null })
   },
 }))
