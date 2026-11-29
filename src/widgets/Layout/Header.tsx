@@ -5,7 +5,7 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/entities/auth'
 import { useProfileStore } from '@/entities/profile'
 import { useOnboardingStore } from '@/features/onboarding'
-import { useCreateAchievementDialog } from '@/entities/achievements/createDialog'
+import { useCreateClaimDialog } from '@/features/claims/createDialog'
 import { useFriendsStore } from '@/entities/friends'
 import { showToast } from '@/shared/lib/toast'
 
@@ -22,7 +22,7 @@ export function Header() {
   const navigate = useNavigate()
   const { loadProfile, getProfile } = useProfileStore()
   const startOnboarding = useOnboardingStore((s) => s.start)
-  const openCreateDialog = useCreateAchievementDialog((s) => s.open)
+  const openCreateDialog = useCreateClaimDialog((s) => s.open)
   const pendingCount = useFriendsStore((s) => s.pendingIncomingCount())
   const profile = user ? getProfile(user.id) : undefined
   const avatar = profile?.avatar ?? null

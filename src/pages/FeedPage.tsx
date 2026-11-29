@@ -10,7 +10,7 @@ import { useScoutStore } from '@/entities/scout'
 import { BudgetWidget } from '@/features/reactions'
 import { FeedClaimCard } from '@/features/feed'
 import type { FeedClaimCardItem } from '@/features/feed'
-import { InlineCreateCard } from '@/features/profile/InlineCreateCard'
+import { CreateClaimCard } from '@/features/claims/CreateClaimCard'
 import { CLAIM_TYPE_FILTER_OPTIONS, getArenaSortConfig, parseClaimTypeFilter } from '@/entities/claims'
 import type { ArenaSort, ClaimTypeFilter } from '@/entities/claims'
 import { getEventDate } from '@/shared/lib/achievementDate'
@@ -246,7 +246,7 @@ function ArenaFeed({ friendIds, claimTypeFilter, thread, feedMode, sort, onModeC
         {/* Create prompt */}
         {user && (
           <div className="mb-4">
-            <InlineCreateCard />
+            <CreateClaimCard />
           </div>
         )}
 

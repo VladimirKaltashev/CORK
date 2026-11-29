@@ -1,14 +1,14 @@
 import { useAuthStore } from '@/entities/auth'
 import { useProfileStore } from '@/entities/profile'
-import { useCreateAchievementDialog } from '@/entities/achievements/createDialog'
+import { useCreateClaimDialog } from '@/features/claims/createDialog'
 
 function getInitials(name: string): string {
   return name.split(' ').map((w) => w[0] ?? '').join('').slice(0, 2).toUpperCase() || '?'
 }
 
-export function InlineCreateCard() {
+export function CreateClaimCard() {
   const { user, token } = useAuthStore()
-  const open = useCreateAchievementDialog((s) => s.open)
+  const open = useCreateClaimDialog((s) => s.open)
   const profile = useProfileStore((s) => (user ? s.profiles[user.id] : undefined))
 
   if (!token || !user) return null

@@ -11,7 +11,7 @@ import { AchievementCard } from '@/features/profile/AchievementCard'
 import { supabase } from '@/shared/lib/supabase'
 import { showToast } from '@/shared/lib/toast'
 import type { Achievement, AchievementStatus } from '@/shared/types'
-import { AddAchievementModal } from '@/features/profile/AddAchievementModal'
+import { ClaimComposer } from '@/features/claims/ClaimComposer'
 
 const TABS = ['Заявки', 'Лидерборд', 'Правила', 'Награды'] as const
 type DetailTab = typeof TABS[number]
@@ -540,7 +540,7 @@ export function ChallengeDetailPage() {
       </div>
 
       {claimComposerOpen && (
-        <AddAchievementModal feed
+        <ClaimComposer
           onClose={() => setClaimComposerOpen(false)}
           challengeId={detail.id}
           challengeTitle={detail.title}
