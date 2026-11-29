@@ -1,7 +1,5 @@
-import { useState, useEffect } from 'react'
-import { Button, Label } from '@primer/react'
+import { useEffect } from 'react'
 import { useAuthStore } from '@/entities/auth'
-import { useAchievementsStore } from '@/entities/achievements/store'
 import { useReactionsStore } from '@/entities/reactions'
 import { useCommentsStore } from '@/entities/comments'
 import { ReactionBar } from '@/features/reactions'
@@ -11,17 +9,15 @@ import { CategoryIcon, CheckIcon, HourglassIcon, CrossMarkIcon } from '@/shared/
 import { achievementToClaim, ClaimBadge, isClaimVisibleOnNormalSurface } from '@/entities/claims'
 import type { Achievement, AchievementCategory, AchievementStatus } from '@/shared/types'
 
-type LabelVariant = 'default' | 'primary' | 'secondary' | 'accent' | 'success' | 'attention' | 'severe' | 'danger' | 'done' | 'sponsors'
-
-const CATEGORY_META: Record<AchievementCategory, { label: string; variant: LabelVariant }> = {
-  olympiad: { label: 'Олимпиады',    variant: 'primary' },
-  academic: { label: 'Успеваемость', variant: 'success' },
-  it:       { label: 'IT',           variant: 'accent' },
-  creative: { label: 'Творчество',   variant: 'sponsors' },
-  sport:    { label: 'Спорт',        variant: 'attention' },
-  movies:   { label: 'Фильмы',       variant: 'done' },
-  games:    { label: 'Игры',         variant: 'severe' },
-  other:    { label: 'Интересное',   variant: 'secondary' },
+const CATEGORY_LABELS: Record<AchievementCategory, string> = {
+  olympiad: 'Олимпиады',
+  academic: 'Успеваемость',
+  it: 'IT',
+  creative: 'Творчество',
+  sport: 'Спорт',
+  movies: 'Фильмы',
+  games: 'Игры',
+  other: 'Интересное',
 }
 
 function StatusBadge({ status }: { status: AchievementStatus }) {
@@ -39,7 +35,7 @@ function StatusBadge({ status }: { status: AchievementStatus }) {
       <HourglassIcon
         className="ml-auto w-5 h-5"
         style={{ color: 'var(--cork-text-mute)' }}
-        aria-label="На проверке"
+        aria-label="Пруф на проверке"
       />
     )
   }
@@ -55,19 +51,14 @@ function StatusBadge({ status }: { status: AchievementStatus }) {
 interface AchievementCardProps {
   achievement: Achievement
   showModerationStatus?: boolean
-  showModerationActions?: boolean
 }
 
 export function AchievementCard({
   achievement,
   showModerationStatus = true,
-  showModerationActions = false,
 }: AchievementCardProps) {
-  const meta = CATEGORY_META[achievement.category]
   const { user } = useAuthStore()
-  const { updateAchievementStatus } = useAchievementsStore()
   const reactionByAchievement = useReactionsStore((s) => s.byAchievement)
-  const isAdmin = user?.role === 'admin'
   const claim = achievementToClaim(achievement)
   const isLiveClaim = isClaimVisibleOnNormalSurface(achievement.status)
 
@@ -76,19 +67,6 @@ export function AchievementCard({
       useCommentsStore.getState().loadCounts([achievement.id])
     }
   }, [achievement.id, isLiveClaim])
-
-  const [showRejectForm, setShowRejectForm] = useState(false)
-  const [rejectionReason, setRejectionReason] = useState('')
-
-  const handleApprove = () => {
-    updateAchievementStatus(achievement.id, 'verified')
-  }
-
-  const handleReject = () => {
-    updateAchievementStatus(achievement.id, 'rejected', rejectionReason.trim() || undefined)
-    setShowRejectForm(false)
-    setRejectionReason('')
-  }
 
   const proofHref =
     achievement.proofType !== 'none' && achievement.proofValue
@@ -109,10 +87,10 @@ export function AchievementCard({
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1 mb-1">
-            <Label variant={meta.variant}>{meta.label}</Label>
+            <span className="text-xs font-semibold" style={{ color: 'var(--cork-text-dim)' }}>{CATEGORY_LABELS[achievement.category]}</span>
             <span className="text-xs" style={{ color: 'var(--cork-text-mute)' }}>{formatAchievementDate(getEventDate(achievement.meta), achievement.year)}</span>
-            {achievement.status === 'pending' && (
-              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded" style={{ background: 'var(--cork-surface-3)', color: 'var(--cork-text-mute)' }}>На модерации</span>
+            {showModerationStatus && achievement.status === 'pending' && (
+              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded" style={{ background: 'var(--cork-surface-3)', color: 'var(--cork-text-mute)' }}>Пруф на проверке</span>
             )}
             {showModerationStatus && <StatusBadge status={achievement.status} />}
           </div>
@@ -135,12 +113,6 @@ export function AchievementCard({
                 Открыть доказательство
               </a>
             )}
-            {showModerationActions && isAdmin && achievement.status === 'pending' && !showRejectForm && (
-              <>
-                <Button size="small" variant="primary" onClick={handleApprove}>Подтвердить</Button>
-                <Button size="small" variant="danger" onClick={() => setShowRejectForm(true)}>Отклонить</Button>
-              </>
-            )}
             {isLiveClaim && (
               <div className="w-full min-w-0">
                 <ReactionBar achievementId={achievement.id} disabled={!user} isOwner={isOwner} />
@@ -157,24 +129,6 @@ export function AchievementCard({
           )}
         </div>
       </div>
-
-      {showModerationActions && showRejectForm && (
-        <div className="mt-3 pt-3" style={{ borderTop: '1px solid var(--cork-border-light)' }}>
-          <label className="block text-sm font-medium mb-1" style={{ color: 'var(--cork-text-dim)' }}>Причина отклонения (необязательно)</label>
-          <textarea
-            value={rejectionReason}
-            onChange={(e) => setRejectionReason(e.target.value)}
-            rows={2}
-            placeholder="Укажите причину..."
-            className="w-full rounded px-2 py-1 text-sm resize-none"
-            style={{ border: '1px solid var(--cork-border)', background: 'var(--cork-surface)', color: 'var(--cork-text)' }}
-          />
-          <div className="flex gap-2 mt-2">
-            <Button size="small" onClick={() => setShowRejectForm(false)}>Отмена</Button>
-            <Button size="small" variant="danger" onClick={handleReject}>Отклонить</Button>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

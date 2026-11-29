@@ -1,5 +1,4 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { ThemeProvider } from '@primer/react'
 import { Layout } from '@/widgets/Layout'
 import { ProtectedRoute, PublicRoute } from '@/app/router'
 import { NotFoundPage } from '@/pages/NotFoundPage'
@@ -15,7 +14,7 @@ import { SettingsPage } from '@/pages/SettingsPage'
 import { ChallengesPage } from '@/pages/ChallengesPage'
 import { ChallengeDetailPage } from '@/pages/ChallengeDetailPage'
 import { MyClaimsPage } from '@/pages/MyClaimsPage'
-import { ThemeApplier, useThemeStore } from '@/entities/theme'
+import { ThemeApplier } from '@/entities/theme'
 import '@/styles/theme-tokens.css'
 import '@/styles/theme-components.css'
 import '@/styles/themes/acid.css'
@@ -28,52 +27,44 @@ import '@/styles/themes/field-journal.css'
 import '@/styles/themes/blueprint.css'
 import '@/styles/world-scenery.css'
 
-function themeToColorMode(theme: string): 'day' | 'night' | 'auto' {
-  if (theme === 'blueprint' || theme === 'bubblegum' || theme === 'tribunal-paper') return 'day'
-  return 'night'
-}
-
 export function App() {
-  const theme = useThemeStore((s) => s.theme)
   return (
     <>
       <ThemeApplier />
-      <ThemeProvider colorMode={themeToColorMode(theme)}>
-        <BrowserRouter>
-          <Routes>
-            <Route element={<Layout />}>
-              <Route element={<PublicRoute />}>
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/register" element={<RegisterPage />} />
-              </Route>
-
-              {/* Public routes — no auth required */}
-              <Route path="/" element={<Navigate to="/feed" replace />} />
-              <Route path="/feed" element={<FeedPage />} />
-              <Route path="/profile/:id" element={<ProfilePage />} />
-              <Route path="/friends" element={<FriendsPage />} />
-              <Route path="/leaderboard" element={<LeaderboardPage />} />
-              <Route path="/challenges" element={<ChallengesPage />} />
-              <Route path="/challenges/:id" element={<ChallengeDetailPage />} />
-              
-
-              {/* Protected routes — require auth */}
-              <Route element={<ProtectedRoute />}>
-                <Route path="/me" element={<MyClaimsPage />} />
-                <Route path="/profile/me" element={<ProfilePage />} />
-                <Route path="/search" element={<SearchPage />} />
-                <Route path="/settings" element={<SettingsPage />} />
-              </Route>
-
-              <Route element={<ProtectedRoute requiredRole="admin" />}>
-                <Route path="/admin" element={<AdminPage />} />
-              </Route>
-
-              <Route path="*" element={<NotFoundPage />} />
+      <BrowserRouter>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route element={<PublicRoute />}>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
             </Route>
-          </Routes>
-        </BrowserRouter>
-      </ThemeProvider>
+
+            {/* Public routes — no auth required */}
+            <Route path="/" element={<Navigate to="/feed" replace />} />
+            <Route path="/feed" element={<FeedPage />} />
+            <Route path="/profile/:id" element={<ProfilePage />} />
+            <Route path="/friends" element={<FriendsPage />} />
+            <Route path="/leaderboard" element={<LeaderboardPage />} />
+            <Route path="/challenges" element={<ChallengesPage />} />
+            <Route path="/challenges/:id" element={<ChallengeDetailPage />} />
+
+
+            {/* Protected routes — require auth */}
+            <Route element={<ProtectedRoute />}>
+              <Route path="/me" element={<MyClaimsPage />} />
+              <Route path="/profile/me" element={<ProfilePage />} />
+              <Route path="/search" element={<SearchPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute requiredRole="admin" />}>
+              <Route path="/admin" element={<AdminPage />} />
+            </Route>
+
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
     </>
   )
 }

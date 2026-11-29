@@ -1,4 +1,3 @@
-import type React from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { render } from '@testing-library/react'
 import type { Achievement } from '@/shared/types'
@@ -13,22 +12,11 @@ vi.mock('@/features/reactions', () => ({
   },
 }))
 
-vi.mock('@primer/react', () => ({
-  Button: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
-    <button type="button" {...props}>{children}</button>
-  ),
-  Label: ({ children }: { children?: React.ReactNode }) => <span>{children}</span>,
-}))
-
 vi.mock('@/entities/auth', () => ({
   useAuthStore: (selector?: (s: unknown) => unknown) =>
     selector
       ? selector({ user: { id: 'u1', role: 'user', name: 'u1', email: 'u1@example.com' } })
       : { user: { id: 'u1', role: 'user', name: 'u1', email: 'u1@example.com' } },
-}))
-
-vi.mock('@/entities/achievements/store', () => ({
-  useAchievementsStore: () => ({ updateAchievementStatus: vi.fn() }),
 }))
 
 vi.mock('@/entities/reactions', () => ({

@@ -39,7 +39,7 @@ export const useThemeStore = create<ThemeState>()(
           ambientMotion: state?.ambientMotion !== false,
         }
       },
-      version: 3,
+      version: 4,
     },
   ),
 )

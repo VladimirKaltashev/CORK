@@ -87,20 +87,6 @@ describe('useAchievementsStore', () => {
     expect(created.userId).toBe('u1')
   })
 
-  it('updateAchievementStatus updates status', async () => {
-    useAchievementsStore.setState({
-      achievements: [{ id: 'a1', userId: 'u1', category: 'olympiad', title: 'Win', description: 'desc', year: 2024, proofType: 'none', status: 'pending', meta: {}, createdAt: '2024-01-01' }],
-    })
-    mockSupabase.from.mockReturnValueOnce({
-      update: vi.fn(() => ({
-        eq: vi.fn().mockResolvedValueOnce({ error: null }),
-      })),
-    })
-    await useAchievementsStore.getState().updateAchievementStatus('a1', 'verified')
-    const s = useAchievementsStore.getState()
-    expect(s.achievements[0].status).toBe('verified')
-  })
-
   it('reset clears achievements', () => {
     useAchievementsStore.setState({
       achievements: [{ id: 'a1', userId: 'u1', category: 'olympiad', title: 'Win', description: 'desc', year: 2024, proofType: 'none', status: 'verified', meta: {}, createdAt: '2024-01-01' }],

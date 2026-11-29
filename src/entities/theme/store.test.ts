@@ -31,4 +31,12 @@ describe('useThemeStore', () => {
     expect(useThemeStore.getState()).toMatchObject({ theme: 'acid', feedTrail: 'off', ambientMotion: true })
     expect(localStorage.getItem('cork_theme')).not.toContain('avatar-side')
   })
+
+  it('repairs a persisted v3 theme that never shipped', async () => {
+    localStorage.setItem('cork_theme', JSON.stringify({
+      version: 3, state: { theme: 'bubblegum', feedTrail: 'ribbon', ambientMotion: false },
+    }))
+    await useThemeStore.persist.rehydrate()
+    expect(useThemeStore.getState()).toMatchObject({ theme: 'obsidian', feedTrail: 'ribbon', ambientMotion: false })
+  })
 })

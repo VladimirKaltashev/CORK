@@ -1,22 +1,10 @@
-import type React from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { AchievementCard } from './AchievementCard'
 import type { Achievement } from '@/shared/types'
 
-vi.mock('@primer/react', () => ({
-  Button: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
-    <button type="button" {...props}>{children}</button>
-  ),
-  Label: ({ children }: { children?: React.ReactNode }) => <span>{children}</span>,
-}))
-
 const mockAuthState = {
   user: { id: 'admin-1', name: 'Admin', email: 'admin@example.com', role: 'admin' as const },
-}
-
-const mockAchievementsState = {
-  updateAchievementStatus: vi.fn(),
 }
 
 const mockReactionsState = {
@@ -25,10 +13,6 @@ const mockReactionsState = {
 
 vi.mock('@/entities/auth', () => ({
   useAuthStore: (selector?: (state: typeof mockAuthState) => unknown) => selector ? selector(mockAuthState) : mockAuthState,
-}))
-
-vi.mock('@/entities/achievements/store', () => ({
-  useAchievementsStore: (selector?: (state: typeof mockAchievementsState) => unknown) => selector ? selector(mockAchievementsState) : mockAchievementsState,
 }))
 
 vi.mock('@/entities/reactions', () => ({
@@ -80,20 +64,19 @@ function makeAchievement(overrides: Partial<Achievement> = {}): Achievement {
   }
 }
 
-describe('Profile AchievementCard moderation actions', () => {
+describe('Profile AchievementCard moderation status', () => {
   it('keeps pending status passive by default even for admins', () => {
     render(<AchievementCard achievement={makeAchievement()} />)
 
-    expect(screen.getByText('На модерации')).toBeInTheDocument()
+    expect(screen.getByText('Пруф на проверке')).toBeInTheDocument()
     expect(screen.queryByText('Подтвердить')).not.toBeInTheDocument()
     expect(screen.queryByText('Отклонить')).not.toBeInTheDocument()
   })
 
-  it('shows moderation actions only when explicitly enabled', () => {
-    render(<AchievementCard achievement={makeAchievement()} showModerationActions />)
+  it('hides proof status on a public surface', () => {
+    render(<AchievementCard achievement={makeAchievement()} showModerationStatus={false} />)
 
-    expect(screen.getByText('Подтвердить')).toBeInTheDocument()
-    expect(screen.getByText('Отклонить')).toBeInTheDocument()
+    expect(screen.queryByText('Пруф на проверке')).not.toBeInTheDocument()
   })
 
   it('keeps pending claims live on normal surfaces', () => {

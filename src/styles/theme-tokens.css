@@ -3,7 +3,6 @@
  *
  * :root defines Obsidian Blood baseline values.
  * World-specific overrides live under [data-theme="..."] in themes/<id>.css.
- * .dark is a legacy backward-compat alias; prefer data-theme selectors.
  ******************************************************************************/
 
 :root {
@@ -64,36 +63,4 @@
 
   /* ── Misc ── */
   --cork-backdrop: rgba(9, 9, 11, 0.9);
-}
-
-/* ── Legacy backward-compat alias (maps to Obsidian Blood) ── */
-.dark {
-  --cork-bg:          #09090b;
-  --cork-surface:     #121215;
-  --cork-surface-2:   #1a1a1e;
-  --cork-surface-3:   #24242a;
-  --cork-text:        #e4e4ea;
-  --cork-text-dim:    #88889a;
-  --cork-text-mute:   #6a6a7a;
-  --cork-brand:       #b83838;
-  --cork-brand-hover: #ce4242;
-  --cork-brand-2:     #b83838;
-  --cork-brand-ink:   #ffffff;
-  --cork-king:        #b8973e;
-  --cork-clown:       #b8543a;
-  --cork-success:     #3a8a52;
-  --cork-border:      rgba(255, 255, 255, 0.08);
-  --cork-border-light: rgba(255, 255, 255, 0.05);
-  --cork-frame:       #b83838;
-  --cork-frame-light: rgba(184, 56, 56, 0.25);
-  --cork-backdrop:    rgba(9, 9, 11, 0.9);
-  --cork-shadow:      0 1px 2px rgba(0, 0, 0, 0.55);
-  --cork-shadow-lg:   0 2px 8px rgba(0, 0, 0, 0.45);
-  --cork-glow:        rgba(184, 56, 56, 0.08);
-  --cork-card-hover-y: -4px;
-  --cork-card-hover-scale: 1.012;
-  --cork-card-hover-shadow: 0 16px 40px rgba(0, 0, 0, 0.34);
-  --cork-control-hover-y: -2px;
-  --cork-feed-avatar-size: 216px;
-  --cork-avatar-panel: #b8973e;
 }

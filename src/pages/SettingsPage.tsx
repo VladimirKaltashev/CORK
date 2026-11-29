@@ -1,5 +1,5 @@
 import {
-  getSelectableThemes,
+  THEME_REGISTRY,
   useThemeStore,
   type Theme,
 } from '@/entities/theme'
@@ -21,7 +21,7 @@ function ThemeIcon({ theme, className, style }: { theme: Theme; className?: stri
       <line x1="12" y1="8" x2="12" y2="16" />
     </svg>
   )
-  // Planned themes — ruler/design icon
+  // Blueprint — ruler icon
   return (
     <svg className={className} style={style} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <rect x="3" y="3" width="18" height="18" rx="2" />
@@ -40,7 +40,6 @@ export function SettingsPage() {
 
   const ambientMotion = useThemeStore(s => s.ambientMotion)
   const setAmbientMotion = useThemeStore(s => s.setAmbientMotion)
-  const selectable = getSelectableThemes()
 
   return (
     <div className="mx-auto max-w-2xl py-6 px-3 flex flex-col gap-6">
@@ -52,7 +51,7 @@ export function SettingsPage() {
         </div>
 
         <div className="theme-library">
-          {selectable.map(({ id, name, description }) => {
+          {THEME_REGISTRY.map(({ id, name, description }) => {
             const active = id === theme
             return (
               <button

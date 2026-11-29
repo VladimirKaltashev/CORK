@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Button, FormControl, Textarea } from '@primer/react'
 import { supabase } from '@/shared/lib/supabase'
 import { showToast } from '@/shared/lib/toast'
 import { achievementToClaim, ClaimBadge, isClaimVisibleInModerationQueue } from '@/entities/claims'
@@ -35,28 +34,33 @@ function RejectModal({
       <div
         className="w-full max-w-md rounded-md p-4"
         style={{ background: 'var(--cork-surface)', border: '1px solid var(--cork-border)' }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="reject-claim-title"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="text-lg font-semibold mb-1" style={{ color: 'var(--cork-text)' }}>Отклонить заявку</h2>
+        <h2 id="reject-claim-title" className="text-lg font-semibold mb-1" style={{ color: 'var(--cork-text)' }}>Отклонить заявку</h2>
         <p className="text-sm mb-4" style={{ color: 'var(--cork-text-mute)' }}>«{achievement.title}»</p>
         <form onSubmit={handleSubmit}>
-          <FormControl required>
-            <FormControl.Label>Причина отклонения</FormControl.Label>
-            <Textarea
+          <label className="cork-field">
+            Причина отклонения
+            <textarea
               value={reason}
               onChange={(e) => { setReason(e.target.value); setError('') }}
               rows={3}
               placeholder="Укажите причину..."
-              className="w-full"
-              validationStatus={error ? 'error' : undefined}
+              className="cork-control"
+              required
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? 'reject-claim-error' : undefined}
             />
-            {error && <FormControl.Validation variant="error">{error}</FormControl.Validation>}
-          </FormControl>
+          </label>
+          {error && <p id="reject-claim-error" className="cork-control-error" role="alert">{error}</p>}
           <div className="flex gap-2 mt-4">
-            <Button type="button" onClick={onClose} className="flex-1">Отмена</Button>
-            <Button type="submit" variant="danger" disabled={loading} className="flex-1">
+            <button type="button" onClick={onClose} className="cork-btn flex-1 justify-center">Отмена</button>
+            <button type="submit" disabled={loading} className="cork-btn cork-btn-danger flex-1 justify-center">
               {loading ? 'Отклонение...' : 'Отклонить'}
-            </Button>
+            </button>
           </div>
         </form>
       </div>
@@ -191,12 +195,12 @@ export function AdminPage() {
                 </div>
 
                 <div className="flex flex-col gap-2 flex-shrink-0">
-                  <Button variant="primary" onClick={() => handleVerify(ach.id)}>
+                  <button type="button" className="cork-btn cork-btn-primary" onClick={() => handleVerify(ach.id)}>
                     Подтвердить
-                  </Button>
-                  <Button variant="danger" onClick={() => setRejectTarget(ach)}>
+                  </button>
+                  <button type="button" className="cork-btn cork-btn-danger" onClick={() => setRejectTarget(ach)}>
                     Отклонить
-                  </Button>
+                  </button>
                 </div>
               </div>
             </div>

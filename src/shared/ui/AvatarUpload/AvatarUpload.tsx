@@ -62,7 +62,8 @@ export function AvatarUpload({ avatar, name, onChange, size = 'md', editable = t
             onClick={() => inputRef.current?.click()}
             title="Загрузить фото"
             aria-label="Загрузить фото"
-            className="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-white text-gray-700 border border-gray-300 shadow-sm flex items-center justify-center text-base font-bold leading-none hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-700"
+            className="absolute bottom-0 right-0 w-6 h-6 rounded-full border shadow-sm flex items-center justify-center text-base font-bold leading-none"
+            style={{ background: 'var(--cork-surface-2)', color: 'var(--cork-text)', borderColor: 'var(--cork-border)' }}
           >
             <span className="-mt-0.5">+</span>
           </button>

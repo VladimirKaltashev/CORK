@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { TextInput } from '@primer/react'
 import { supabase } from '@/shared/lib/supabase'
 import { showToast } from '@/shared/lib/toast'
 import { useAuthStore } from '@/entities/auth'
@@ -113,12 +112,13 @@ export function SearchPage() {
     <div className="mx-auto max-w-2xl py-6 px-3">
       <h1 className="text-2xl font-bold mb-4" style={{ color: 'var(--cork-text)' }}>Поиск пользователей</h1>
 
-      <TextInput
-        block
+      <input
+        type="search"
+        aria-label="Поиск по имени"
         placeholder="Введите имя..."
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        className="mb-5"
+        className="cork-control mb-5"
       />
 
       {isSearching && (

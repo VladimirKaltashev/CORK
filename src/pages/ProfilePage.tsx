@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useParams } from 'react-router-dom'
-import { Button } from '@primer/react'
 import { useAuthStore } from '@/entities/auth'
 import { useProfileStore, type LocalProfile } from '@/entities/profile'
 import { useAchievementsStore } from '@/entities/achievements/store'
@@ -166,42 +165,42 @@ export function ProfilePage() {
               <h1 className="text-2xl font-bold leading-tight" style={{ color: 'var(--cork-text)' }}>{liveProfile.name}</h1>
               <div className="flex gap-2 flex-shrink-0">
                 {isOwn ? (
-                  <Button onClick={() => setShowEdit(true)}>Редактировать</Button>
+                  <button type="button" className="cork-btn" onClick={() => setShowEdit(true)}>Редактировать</button>
                 ) : !authUser ? (
                   <Link to="/login" className="cork-link text-sm">Войти, чтобы добавить в друзья</Link>
                 ) : (() => {
                   const rel = getRelationship(profileId)
                   if (!rel) return (
-                    <Button disabled={friendBusy} onClick={async () => {
+                    <button type="button" className="cork-btn" disabled={friendBusy} onClick={async () => {
                       setFriendBusy(true)
                       try { await sendRequest(profileId) }
                       catch { /* shown by store */ }
                       finally { setFriendBusy(false) }
                     }}>
                       {friendBusy ? '...' : 'Добавить в друзья'}
-                    </Button>
+                    </button>
                   )
                   if (rel.direction === 'outgoing' && rel.record.status === 'pending')
                     return <span className="text-sm self-center" style={{ color: 'var(--cork-text-mute)' }}>Запрос отправлен</span>
                   if (rel.direction === 'incoming' && rel.record.status === 'pending')
                     return (
-                      <Button variant="primary" disabled={friendBusy} onClick={async () => {
+                      <button type="button" className="cork-btn cork-btn-primary" disabled={friendBusy} onClick={async () => {
                         setFriendBusy(true)
                         try { await acceptRequest(rel.record.id) }
                         finally { setFriendBusy(false) }
                       }}>
                         {friendBusy ? '...' : 'Принять заявку'}
-                      </Button>
+                      </button>
                     )
                   if (rel.record.status === 'accepted')
                     return (
-                      <Button variant="danger" disabled={friendBusy} onClick={async () => {
+                      <button type="button" className="cork-btn cork-btn-danger" disabled={friendBusy} onClick={async () => {
                         setFriendBusy(true)
                         try { await removeRecord(rel.record.id) }
                         finally { setFriendBusy(false) }
                       }}>
                         {friendBusy ? '...' : 'Удалить из друзей'}
-                      </Button>
+                      </button>
                     )
                   return null
                 })()}
@@ -254,7 +253,7 @@ export function ProfilePage() {
       ) : isOwn ? (
         <div className="border border-dashed rounded-md py-4 px-4 flex items-center justify-between" style={{ borderColor: 'var(--cork-border)' }}>
           <span className="text-sm" style={{ color: 'var(--cork-text-mute)' }}>Расскажите о себе</span>
-          <Button size="small" onClick={() => setShowEdit(true)}>Добавить описание</Button>
+          <button type="button" className="cork-btn" onClick={() => setShowEdit(true)}>Добавить описание</button>
         </div>
       ) : null}
 

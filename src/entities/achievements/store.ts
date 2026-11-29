@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Achievement, AchievementCategory, AchievementStatus, ClaimAngle, ProofType } from '@/shared/types'
+import type { Achievement, AchievementCategory, ClaimAngle, ProofType } from '@/shared/types'
 import { supabase } from '@/shared/lib/supabase'
 import { showToast } from '@/shared/lib/toast'
 
@@ -20,7 +20,6 @@ interface AchievementsState {
   isLoading: boolean
   loadAchievements: (userId: string) => Promise<void>
   addAchievement: (data: NewAchievementData) => Promise<Achievement>
-  updateAchievementStatus: (id: string, status: AchievementStatus, rejectionReason?: string) => Promise<void>
   reset: () => void
 }
 
@@ -95,24 +94,6 @@ export const useAchievementsStore = create<AchievementsState>((set) => ({
     }
     set((s) => ({ achievements: [achievement, ...s.achievements] }))
     return achievement
-  },
-
-  updateAchievementStatus: async (id, status, rejectionReason) => {
-    try {
-      const { error } = await supabase
-        .from('achievements')
-        .update({ status, rejection_reason: rejectionReason ?? null })
-        .eq('id', id)
-      if (error) throw error
-      set((s) => ({
-        achievements: s.achievements.map((a) =>
-          a.id === id ? { ...a, status, rejectionReason } : a
-        ),
-      }))
-      showToast('success', status === 'verified' ? 'Заявка подтверждена' : 'Заявка отклонена')
-    } catch {
-      showToast('error', 'Не удалось обновить статус')
-    }
   },
 
   reset: () => set({ achievements: [], isLoading: false }),

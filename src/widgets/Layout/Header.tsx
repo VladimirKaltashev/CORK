@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { getSelectableThemes, useThemeStore } from '@/entities/theme'
+import { THEME_REGISTRY, useThemeStore } from '@/entities/theme'
 import { FeedNavigation } from './FeedNavigation'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/entities/auth'
@@ -73,10 +73,10 @@ export function Header() {
           <label className="world-picker">
             <i aria-hidden="true" />
             <select aria-label="Оформление" value={theme} onChange={event => {
-              const choice = getSelectableThemes().find(option => option.id === event.target.value)
+              const choice = THEME_REGISTRY.find(option => option.id === event.target.value)
               if (choice) setTheme(choice.id)
             }}>
-              {getSelectableThemes().map(world => <option key={world.id} value={world.id}>{world.name}</option>)}
+              {THEME_REGISTRY.map(world => <option key={world.id} value={world.id}>{world.name}</option>)}
             </select>
           </label>
           {/* Search */}

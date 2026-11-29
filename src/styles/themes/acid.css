@@ -463,19 +463,6 @@
   background-color: var(--cork-surface-2) !important;
 }
 
-/* ── Primer Button overrides ── */
-[data-theme="acid"] [data-component="Button"] {
-  background-color: var(--cork-brand) !important;
-  color: var(--cork-bg) !important;
-  border: none !important;
-  border-radius: var(--cork-radius-btn) !important;
-  font-family: var(--cork-font-body) !important;
-}
-
-[data-theme="acid"] [data-component="Button"]:hover {
-  background-color: var(--cork-brand-hover) !important;
-}
-
 /* ── Input overrides ── */
 [data-theme="acid"] input,
 [data-theme="acid"] textarea,
