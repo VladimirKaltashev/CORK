@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="ru" data-theme="acid">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CORK — лаборатория следа</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #070908;
+        --surface: #0c100d;
+        --surface-2: #111711;
+        --line: rgba(198, 255, 61, 0.24);
+        --line-soft: rgba(198, 255, 61, 0.1);
+        --text: #e9f1e3;
+        --dim: #9cae90;
+        --muted: #5f6e54;
+        --king: #c6ff3d;
+        --clown: #ff2d78;
+        --ink: #071005;
+        --ease: cubic-bezier(.22, .61, .36, 1);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      [data-theme="obsidian"] {
+        --bg: #09090b;
+        --surface: #121215;
+        --surface-2: #1a1a1e;
+        --line: rgba(184, 56, 56, 0.34);
+        --line-soft: rgba(255, 255, 255, 0.06);
+        --text: #e4e4ea;
+        --dim: #9999aa;
+        --muted: #666674;
+        --king: #d0aa45;
+        --clown: #d8674d;
+        --ink: #09090b;
+      }
+
+      * { box-sizing: border-box; }
+      html, body { min-height: 100%; margin: 0; }
+      body {
+        overflow: hidden;
+        color: var(--text);
+        background-color: var(--bg);
+        background-image:
+          linear-gradient(var(--line-soft) 1px, transparent 1px),
+          linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
+        background-size: 36px 36px;
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(120deg, transparent 28%, color-mix(in srgb, var(--king) 5%, transparent) 50%, transparent 72%);
+        animation: drift 11s ease-in-out infinite;
+      }
+
+      @keyframes drift {
+        0%, 100% { transform: translateX(-7%); opacity: .45; }
+        50% { transform: translateX(7%); opacity: .9; }
+      }
+
+      .topbar {
+        position: relative;
+        z-index: 3;
+        min-height: 58px;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        border-bottom: 1px solid var(--line);
+        padding: 0 34px;
+        background: color-mix(in srgb, var(--bg) 90%, transparent);
+        backdrop-filter: blur(12px);
+      }
+
+      .brand { color: var(--king); font-size: 18px; font-weight: 950; letter-spacing: 0; }
+      .title { color: var(--dim); font-size: 10px; font-weight: 850; text-transform: uppercase; }
+      .status { margin-left: auto; color: var(--muted); font-size: 9px; font-weight: 800; text-transform: uppercase; }
+
+      .controls {
+        position: relative;
+        z-index: 3;
+        display: grid;
+        grid-template-columns: minmax(460px, 1fr) auto auto;
+        align-items: stretch;
+        border-bottom: 1px solid var(--line);
+        background: var(--surface);
+      }
+
+      .modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      button {
+        min-height: 54px;
+        border: 0;
+        border-right: 1px solid var(--line);
+        padding: 0 18px;
+        color: var(--muted);
+        background: transparent;
+        font: 850 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: color .18s, background .18s, transform .18s var(--ease);
+      }
+      button:hover { color: var(--text); background: var(--surface-2); }
+      button[aria-pressed="true"] { color: var(--ink); background: var(--king); }
+
+      .sliders { display: flex; align-items: center; gap: 18px; padding: 0 18px; }
+      label { display: grid; gap: 4px; color: var(--muted); font-size: 8px; font-weight: 800; text-transform: uppercase; }
+      label span { color: var(--dim); }
+      input[type="range"] { width: 120px; accent-color: var(--king); }
+
+      .themes { display: grid; grid-template-columns: repeat(2, 54px); border-left: 1px solid var(--line); }
+      .themes button { min-width: 54px; padding: 0; }
+
+      .stage {
+        position: relative;
+        z-index: 1;
+        height: calc(100vh - 113px);
+        min-height: 380px;
+      }
+
+      .stage__mark {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: min(46vw, 620px);
+        height: min(34vh, 310px);
+        border: 1px solid var(--line-soft);
+        transform: translate(-50%, -50%);
+      }
+      .stage__mark::before,
+      .stage__mark::after {
+        content: "";
+        position: absolute;
+        width: 32px;
+        height: 32px;
+      }
+      .stage__mark::before { top: -1px; left: -1px; border-top: 2px solid var(--king); border-left: 2px solid var(--king); }
+      .stage__mark::after { right: -1px; bottom: -1px; border-right: 2px solid var(--clown); border-bottom: 2px solid var(--clown); }
+
+      .stage__copy {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        color: var(--line);
+        font-size: clamp(24px, 4vw, 54px);
+        font-weight: 950;
+        text-transform: uppercase;
+        pointer-events: none;
+      }
+
+      .readout {
+        position: absolute;
+        right: 28px;
+        bottom: 26px;
+        z-index: 3;
+        width: min(360px, calc(100vw - 56px));
+        border: 1px solid var(--line);
+        padding: 15px 16px;
+        background: color-mix(in srgb, var(--surface) 92%, transparent);
+        backdrop-filter: blur(10px);
+      }
+      .readout small { display: block; margin-bottom: 7px; color: var(--king); font-size: 8px; font-weight: 900; text-transform: uppercase; }
+      .readout strong { display: block; margin-bottom: 5px; font-size: 14px; text-transform: uppercase; }
+      .readout p { margin: 0; color: var(--dim); font-size: 10px; line-height: 1.55; }
+
+      canvas { position: fixed; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
+
+      @media (max-width: 800px) {
+        body { overflow: auto; }
+        .topbar { padding: 0 16px; }
+        .controls { grid-template-columns: 1fr; }
+        .modes { overflow-x: auto; }
+        .modes button { min-width: 150px; }
+        .sliders { min-height: 70px; justify-content: center; border-top: 1px solid var(--line); }
+        .themes { position: absolute; top: -58px; right: 0; border-left: 1px solid var(--line); }
+        .stage { height: calc(100vh - 182px); }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        canvas { display: none; }
+        body::before { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <span class="brand">CORK</span>
+      <span class="title">Motion Lab / быстрый жест</span>
+      <span class="status" data-status>ожидание импульса</span>
+    </header>
+
+    <nav class="controls" aria-label="Параметры следа">
+      <div class="modes">
+        <button type="button" data-mode="ribbon" aria-pressed="true">01 Импульсная лента</button>
+        <button type="button" data-mode="echo" aria-pressed="false">02 Разнесённое эхо</button>
+        <button type="button" data-mode="fracture" aria-pressed="false">03 Осколки жеста</button>
+      </div>
+      <div class="sliders">
+        <label>Порог <span data-threshold-value>1.3 px/ms</span><input data-threshold type="range" min="0.8" max="2.2" step="0.1" value="1.3" /></label>
+        <label>Жизнь <span data-life-value>220 ms</span><input data-life type="range" min="140" max="360" step="20" value="220" /></label>
+      </div>
+      <div class="themes" aria-label="Тема">
+        <button type="button" data-theme-button="acid" aria-pressed="true">A</button>
+        <button type="button" data-theme-button="obsidian" aria-pressed="false">O</button>
+      </div>
+    </nav>
+
+    <main class="stage">
+      <div class="stage__mark"><span class="stage__copy">FAST ONLY</span></div>
+      <aside class="readout">
+        <small data-mode-index>01 / рекомендованный</small>
+        <strong data-mode-title>Импульсная лента</strong>
+        <p data-mode-copy>Широкий двухцветный след с острыми концами. Не касается курсора и не остаётся на месте.</p>
+      </aside>
+    </main>
+
+    <canvas data-canvas aria-hidden="true"></canvas>
+
+    <script>
+      const canvas = document.querySelector('[data-canvas]')
+      const context = canvas.getContext('2d')
+      const statusNode = document.querySelector('[data-status]')
+      const thresholdInput = document.querySelector('[data-threshold]')
+      const lifeInput = document.querySelector('[data-life]')
+      const thresholdValue = document.querySelector('[data-threshold-value]')
+      const lifeValue = document.querySelector('[data-life-value]')
+      const modeIndex = document.querySelector('[data-mode-index]')
+      const modeTitle = document.querySelector('[data-mode-title]')
+      const modeCopy = document.querySelector('[data-mode-copy]')
+
+      const modes = {
+        ribbon: { index: '01 / рекомендованный', title: 'Импульсная лента', copy: 'Широкий двухцветный след с острыми концами. Не касается курсора и не остаётся на месте.' },
+        echo: { index: '02 / мягкий', title: 'Разнесённое эхо', copy: 'Три полупрозрачных отпечатка расходятся поперёк жеста и быстро схлопываются.' },
+        fracture: { index: '03 / резкий', title: 'Осколки жеста', copy: 'Короткие геометрические фрагменты появляются только на пике скорости и не образуют линию.' },
+      }
+
+      let width = 0
+      let height = 0
+      let dpr = 1
+      let frame = 0
+      let last = null
+      let mode = 'ribbon'
+      const segments = []
+
+      const resize = () => {
+        dpr = Math.min(window.devicePixelRatio || 1, 2)
+        width = window.innerWidth
+        height = window.innerHeight
+        canvas.width = Math.floor(width * dpr)
+        canvas.height = Math.floor(height * dpr)
+        context.setTransform(dpr, 0, 0, dpr, 0, 0)
+      }
+
+      const palette = () => {
+        const styles = getComputedStyle(document.documentElement)
+        return {
+          king: styles.getPropertyValue('--king').trim(),
+          clown: styles.getPropertyValue('--clown').trim(),
+        }
+      }
+
+      const ribbonPath = (segment, ribbonWidth, offset = 0) => {
+        const dx = segment.endX - segment.startX
+        const dy = segment.endY - segment.startY
+        const length = Math.hypot(dx, dy)
+        if (length < 1) return
+        const normalX = -dy / length
+        const normalY = dx / length
+        const startX = segment.startX + normalX * offset
+        const startY = segment.startY + normalY * offset
+        const endX = segment.endX + normalX * offset
+        const endY = segment.endY + normalY * offset
+        const middleX = (startX + endX) / 2
+        const middleY = (startY + endY) / 2
+        const halfWidth = ribbonWidth / 2
+        context.beginPath()
+        context.moveTo(startX, startY)
+        context.quadraticCurveTo(middleX + normalX * halfWidth, middleY + normalY * halfWidth, endX, endY)
+        context.quadraticCurveTo(middleX - normalX * halfWidth, middleY - normalY * halfWidth, startX, startY)
+        context.closePath()
+        context.fill()
+      }
+
+      const paintRibbon = (segment, life, colors) => {
+        const gradient = context.createLinearGradient(segment.startX, segment.startY, segment.endX, segment.endY)
+        gradient.addColorStop(0, colors.king)
+        gradient.addColorStop(1, colors.clown)
+        context.fillStyle = gradient
+        context.globalAlpha = 0.15 * life
+        context.filter = `blur(${Math.max(4, segment.width * .7)}px)`
+        ribbonPath(segment, segment.width * 1.8 * life)
+        context.filter = 'none'
+        context.globalAlpha = 0.48 * life * life
+        ribbonPath(segment, segment.width * Math.max(.35, life))
+      }
+
+      const paintEcho = (segment, life, colors) => {
+        const offsets = [-5, 0, 5]
+        offsets.forEach((offset, index) => {
+          context.fillStyle = index === 1 ? colors.king : colors.clown
+          context.globalAlpha = (index === 1 ? .24 : .14) * life * life
+          ribbonPath(segment, segment.width * .72 * life, offset * life)
+        })
+      }
+
+      const paintFracture = (segment, life, colors) => {
+        const dx = segment.endX - segment.startX
+        const dy = segment.endY - segment.startY
+        const length = Math.hypot(dx, dy)
+        if (length < 1) return
+        const normalX = -dy / length
+        const normalY = dx / length
+        for (let index = 0; index < 3; index += 1) {
+          const progress = .22 + index * .27
+          const centerX = segment.startX + dx * progress + normalX * (index - 1) * 5
+          const centerY = segment.startY + dy * progress + normalY * (index - 1) * 5
+          const size = segment.width * (1.15 - index * .16) * life
+          context.fillStyle = index % 2 ? colors.king : colors.clown
+          context.globalAlpha = .28 * life * life
+          context.beginPath()
+          context.moveTo(centerX - dx / length * size, centerY - dy / length * size)
+          context.lineTo(centerX + normalX * size, centerY + normalY * size)
+          context.lineTo(centerX + dx / length * size * 1.4, centerY + dy / length * size * 1.4)
+          context.closePath()
+          context.fill()
+        }
+      }
+
+      const draw = (now) => {
+        context.clearRect(0, 0, width, height)
+        const maxLife = Number(lifeInput.value)
+        while (segments.length && now - segments[0].time > maxLife) segments.shift()
+        const colors = palette()
+        context.globalCompositeOperation = 'lighter'
+        segments.forEach((segment) => {
+          const life = Math.max(0, 1 - (now - segment.time) / maxLife)
+          if (mode === 'ribbon') paintRibbon(segment, life, colors)
+          if (mode === 'echo') paintEcho(segment, life, colors)
+          if (mode === 'fracture') paintFracture(segment, life, colors)
+        })
+        context.globalAlpha = 1
+        context.globalCompositeOperation = 'source-over'
+        context.filter = 'none'
+        statusNode.textContent = segments.length ? `${segments.length} импульсов` : 'ожидание импульса'
+        frame = segments.length ? requestAnimationFrame(draw) : 0
+      }
+
+      document.addEventListener('mousemove', (event) => {
+        const now = performance.now()
+        const input = { x: event.clientX, y: event.clientY, time: now }
+        if (!last) { last = input; return }
+        const distance = Math.hypot(input.x - last.x, input.y - last.y)
+        const speed = distance / Math.max(1, now - last.time)
+        const threshold = Number(thresholdInput.value)
+        if (speed >= threshold && distance >= 10) {
+          const directionX = (input.x - last.x) / distance
+          const directionY = (input.y - last.y) / distance
+          const cursorGap = Math.min(distance * .38, 18, 8 + speed * 2)
+          segments.push({
+            startX: last.x + directionX * 2,
+            startY: last.y + directionY * 2,
+            endX: input.x - directionX * cursorGap,
+            endY: input.y - directionY * cursorGap,
+            width: Math.min(20, Math.max(9, 4 + speed * 3)),
+            time: now,
+          })
+          while (segments.length > 20) segments.shift()
+          if (!frame) frame = requestAnimationFrame(draw)
+        }
+        last = input
+      }, { passive: true })
+
+      document.addEventListener('mouseleave', () => { last = null })
+      window.addEventListener('resize', resize)
+
+      document.querySelectorAll('[data-mode]').forEach((button) => {
+        button.addEventListener('click', () => {
+          mode = button.dataset.mode
+          document.querySelectorAll('[data-mode]').forEach((item) => item.setAttribute('aria-pressed', String(item === button)))
+          modeIndex.textContent = modes[mode].index
+          modeTitle.textContent = modes[mode].title
+          modeCopy.textContent = modes[mode].copy
+        })
+      })
+
+      document.querySelectorAll('[data-theme-button]').forEach((button) => {
+        button.addEventListener('click', () => {
+          document.documentElement.dataset.theme = button.dataset.themeButton
+          document.querySelectorAll('[data-theme-button]').forEach((item) => item.setAttribute('aria-pressed', String(item === button)))
+        })
+      })
+
+      thresholdInput.addEventListener('input', () => { thresholdValue.textContent = `${thresholdInput.value} px/ms` })
+      lifeInput.addEventListener('input', () => { lifeValue.textContent = `${lifeInput.value} ms` })
+      resize()
+    </script>
+  </body>
+</html>
