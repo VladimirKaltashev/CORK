@@ -1,39 +1,102 @@
-/* One stationary scene per route. Its moving parts live behind all content. */
+/* A fixed scene behind the content, with independent layers for ambient motion. */
 [data-cork-world] { position:relative; isolation:isolate; }
 .world-scenery {
   position:fixed; inset:0; z-index:-1; pointer-events:none; overflow:hidden;
   contain:strict;
 }
-[data-theme="acid"] .world-scenery {
-  background:linear-gradient(90deg,#03100e66,#05111194 43%,#03110e45),
-    linear-gradient(180deg,#07100f18,#080f10a8 65%,#080f10e6),
-    var(--feed-city) 50% 42% / cover no-repeat,#080f10;
+[data-theme="acid"] .world-scenery { background:#080f10; }
+.acid-city {
+  /* Crop the city and its lights together at every viewport ratio. */
+  position:absolute; top:50%; left:50%; translate:-50% -50%;
+  width:max(100%, calc(100vh * 1.5)); aspect-ratio:3 / 2;
+  background:linear-gradient(180deg,#06121124,transparent 28%,#08110e19 70%,#08110e95),
+    var(--feed-city) center / cover no-repeat;
 }
+.acid-city__windows, .acid-city__signals { position:absolute; inset:0; opacity:0; }
+.acid-city__windows {
+  background:
+    radial-gradient(ellipse 2.4% .9% at 32.6% 47.9%,#bbf6c85a,transparent 94%),
+    radial-gradient(ellipse 2.7% .85% at 42.6% 48.1%,#bbf6c85a,transparent 94%),
+    radial-gradient(ellipse 2.4% .9% at 53.2% 48.3%,#bbf6c875,transparent 94%),
+    radial-gradient(ellipse 3.1% 1.15% at 87.8% 47.8%,#b0ffcc70,transparent 94%);
+}
+.acid-city__signals {
+  background:
+    radial-gradient(circle 7px at 69.5% 2.6%,#ffc173a8,transparent),
+    radial-gradient(circle 6px at 81.2% 7.4%,#ffc173a8,transparent),
+    radial-gradient(circle 6px at 75.3% 40.5%,#ffc173bc,transparent),
+    radial-gradient(circle 6px at 48.8% 16.3%,#a1f5c27d,transparent),
+    radial-gradient(circle 9px at 22.6% 45.9%,#ffd7869e,transparent);
+}
+.acid-city::after {
+  content:''; position:absolute; left:56%; top:70%; width:24%; height:12%; opacity:0;
+  background:radial-gradient(ellipse closest-side,#61d9a75c,transparent 95%);
+  mix-blend-mode:screen;
+}
+@keyframes city-windows {
+  0%, 100% { opacity:.18; }
+  21% { opacity:.85; }
+  54% { opacity:.28; }
+  76% { opacity:.64; }
+}
+@keyframes city-signals {
+  0%, 18%, 52%, 77%, 100% { opacity:.08; }
+  30%, 64% { opacity:.88; }
+}
+@keyframes city-road-light {
+  0%, 100% { opacity:0; transform:translate3d(-48%,-28%,0) rotate(-13deg) scale(.55,.7); }
+  19% { opacity:.65; }
+  49% { opacity:.35; }
+  73%, 99% { opacity:0; transform:translate3d(78%,35%,0) rotate(-13deg) scale(1,.85); }
+}
+
 .skycar {
-  position:absolute; left:-64px; top:27%; width:37px; height:8px;
-  color:#a9f5c4; opacity:0; transform:rotate(-5deg);
-  filter:drop-shadow(0 0 3px #a2ecbc84);
+  position:absolute; left:0; top:var(--car-altitude);
+  width:var(--car-width); aspect-ratio:2.45 / 1;
+  opacity:0; transform-origin:center;
+  background:url('../assets/worlds/acid-skimmer.png') center / 100% auto no-repeat;
+  filter:brightness(var(--car-light));
 }
-.skycar::before {
-  content:''; position:absolute; inset:0;
-  background:linear-gradient(90deg,#c15849 0 9%,#172e28 10% 31%,#6fae9b 32% 58%,#244638 60% 81%,#e5f8ce 83%);
-  clip-path:polygon(0 45%,26% 42%,40% 3%,68% 3%,74% 40%,96% 55%,100% 85%,12% 94%,0 72%);
+.skycar--courier { background-image:url('../assets/worlds/acid-courier.webp'); }
+.skycar--shuttle { background-image:url('../assets/worlds/acid-shuttle.webp'); }
+.skycar--local {
+  --car-altitude:65%; --car-width:clamp(64px,7.4vw,115px); --car-light:1.18;
+  --car-flight:sky-local; --car-duration:19s; --car-delay:-13s;
 }
-.skycar::after {
-  content:''; position:absolute; right:96%; top:65%; width:35px; height:1px;
-  background:linear-gradient(90deg,transparent,#d67e61);
+.skycar--express { --car-altitude:76%; --car-duration:15s; --car-delay:-3s; }
+.skycar--inbound {
+  --car-altitude:59%; --car-width:clamp(58px,6.2vw,100px); --car-light:.95;
+  --car-flight:sky-inbound; --car-duration:24s; --car-delay:-4s;
 }
-.skycar--far { top:16%; width:18px; height:5px; }
-.skycar--return { top:48%; width:29px; height:7px; }
-@keyframes sky-traffic {
-  0%,5% { opacity:0; transform:translate(0,0) rotate(-5deg); }
-  11%,45% { opacity:.96; }
-  55%,100% { opacity:0; transform:translate(calc(100vw + 125px),-9vh) rotate(-5deg); }
+.skycar--cross-town { --car-altitude:55%; --car-duration:20s; --car-delay:-10s; }
+.skycar--distant {
+  --car-altitude:28%; --car-width:clamp(30px,3.9vw,58px); --car-light:.88;
+  --car-flight:sky-distant; --car-duration:26s; --car-delay:-5s;
 }
-@keyframes sky-return {
-  0%,7% { opacity:0; transform:translate(calc(100vw + 125px),0) scaleX(-1); }
-  12%,48% { opacity:.8; }
-  57%,100% { opacity:0; transform:translate(0,4vh) scaleX(-1); }
+.skycar--transit { --car-altitude:34%; --car-duration:31s; --car-delay:-18s; }
+.skycar--horizon { --car-altitude:22%; --car-duration:23s; --car-delay:-10s; }
+
+/* Apparent speed and size shift with depth. The near lanes reset beyond the frame. */
+@keyframes sky-local {
+  0%, 4% { opacity:0; transform:translate3d(-17vw,2vh,0) rotate(-4deg) scale(.52); }
+  28% { opacity:.65; transform:translate3d(12vw,1.3vh,0) rotate(-4deg) scale(.62); }
+  54% { opacity:.78; transform:translate3d(44vw,-.4vh,0) rotate(-3deg) scale(.75); }
+  78% { opacity:.94; transform:translate3d(77vw,-2.3vh,0) rotate(-2deg) scale(.9); }
+  100% { opacity:0; transform:translate3d(110vw,-4vh,0) rotate(-1deg) scale(1.05); }
+}
+@keyframes sky-inbound {
+  0% { opacity:0; transform:translate3d(110vw,2.6vh,0) rotate(3deg) scale(-1,1); }
+  21% { opacity:.82; transform:translate3d(78vw,.5vh,0) rotate(3deg) scale(-.89,.89); }
+  48% { opacity:.66; transform:translate3d(43vw,-1.2vh,0) rotate(2deg) scale(-.76,.76); }
+  78% { opacity:.57; transform:translate3d(11vw,-2.6vh,0) rotate(1deg) scale(-.62,.62); }
+  100% { opacity:0; transform:translate3d(-15vw,-3.4vh,0) scale(-.52,.52); }
+}
+@keyframes sky-distant {
+  0%, 8% { opacity:0; transform:translate3d(21vw,.8vh,0) scale(.64); }
+  26% { opacity:.48; transform:translate3d(32vw,.3vh,0) scale(.68); }
+  52% { opacity:.60; transform:translate3d(47vw,-.3vh,0) scale(.74); }
+  78% { opacity:.50; transform:translate3d(63vw,-1vh,0) scale(.8); }
+  100% { opacity:0; transform:translate3d(76vw,-1.5vh,0) scale(.86); }
 }
 
 /* Crystal faces catch the light on the rock walls, around a quiet reading column. */
@@ -76,9 +139,10 @@
   background:linear-gradient(90deg,#4076a544,#397aa278); transform:rotate(-33deg);
 }
 @media (prefers-reduced-motion:no-preference) {
-  [data-motion="on"] .skycar { animation:sky-traffic 16s linear -4s infinite; }
-  [data-motion="on"] .skycar--far { animation-duration:23s; animation-delay:-9s; }
-  [data-motion="on"] .skycar--return { animation:sky-return 19s linear -2s infinite; }
+  [data-motion="on"] .skycar { animation:var(--car-flight) var(--car-duration) linear var(--car-delay) infinite; }
+  [data-motion="on"] .acid-city__windows { animation:city-windows 12s ease-in-out -3s infinite; }
+  [data-motion="on"] .acid-city__signals { animation:city-signals 9s ease-in-out -2s infinite; }
+  [data-motion="on"] .acid-city::after { animation:city-road-light 15s ease-in-out -4s infinite; }
   [data-motion="on"] .crystal-glint { animation:facet-light 7s ease-in-out -1s infinite; }
   [data-motion="on"] .crystal-glint--right { animation-delay:-4s; animation-duration:9s; }
   [data-motion="on"] .drafting-compass::after { animation:drafting-sweep 48s linear infinite; }
@@ -99,7 +163,8 @@
   }
   .crystal-glint { left:2%; }
   .crystal-glint--right { left:auto; right:1%; }
-  .skycar { top:22%; }
-  .skycar--far { top:12%; }
-  .skycar--return { top:35%; }
+  .skycar--local { --car-altitude:39%; }
+  .skycar--express { --car-altitude:64%; }
+  .skycar--inbound { --car-altitude:28%; }
+  .skycar--cross-town, .skycar--horizon { display:none; }
 }

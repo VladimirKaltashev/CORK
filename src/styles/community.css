@@ -50,7 +50,7 @@
   background:var(--preview-surface); border:1px solid #78839550;
 }
 .theme-library [data-preview="obsidian"] { --preview-surface: url('../assets/worlds/mineral-seam.png') right top/70px 36px no-repeat,#353039; }
-.theme-library [data-preview="acid"] { --preview-surface: linear-gradient(90deg,#07150b99,transparent),url('../assets/worlds/acid-city.jpg') center/cover; }
+.theme-library [data-preview="acid"] { --preview-surface: linear-gradient(90deg,#07150b99,transparent),url('../assets/worlds/acid-city.webp') center/cover; }
 .theme-library [data-preview="blueprint"] { --preview-surface: repeating-linear-gradient(90deg,transparent 0 9px,#789abe55 9px 10px),repeating-linear-gradient(0deg,#edf4f9 0 9px,#aec3d8 9px 10px); }
 [data-theme="acid"] .community-heading {
   background:linear-gradient(90deg,#071610b8,transparent 78%);

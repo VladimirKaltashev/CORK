@@ -16,7 +16,19 @@ export function Layout() {
   return (
     <div data-cork-world="" className="flex min-h-screen flex-col" style={{ background: 'var(--cork-bg)', color: 'var(--cork-text)' }}>
       <div className="world-scenery" aria-hidden="true" data-motion={ambientMotion ? 'on' : 'off'}>
-        {theme === 'acid' && <><i className="skycar" /><i className="skycar skycar--far" /><i className="skycar skycar--return" /></>}
+        {theme === 'acid' && <>
+          <div className="acid-city">
+            <i className="acid-city__windows" />
+            <i className="acid-city__signals" />
+          </div>
+          <i className="skycar skycar--local" />
+          <i className="skycar skycar--local skycar--express skycar--courier" />
+          <i className="skycar skycar--inbound skycar--shuttle" />
+          <i className="skycar skycar--inbound skycar--cross-town" />
+          <i className="skycar skycar--distant skycar--courier" />
+          <i className="skycar skycar--distant skycar--transit skycar--shuttle" />
+          <i className="skycar skycar--distant skycar--horizon" />
+        </>}
         {theme === 'obsidian' && <><i className="crystal-glint" /><i className="crystal-glint crystal-glint--right" /></>}
         {theme === 'blueprint' && <i className="drafting-compass" />}
       </div>

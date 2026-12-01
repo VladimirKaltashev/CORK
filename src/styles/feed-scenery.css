@@ -1,6 +1,6 @@
 /* Feed navigation and theme materials. */
 [data-cork-world] {
-  --feed-city: url('../assets/worlds/acid-city.jpg');
+  --feed-city: url('../assets/worlds/acid-city.webp');
 }
 [data-cork-world] .cork-header { z-index: 40; }
 [data-cork-world] .cork-header__inner { max-width: 1240px; height: 66px; }
