@@ -5,6 +5,7 @@ import { NotFoundPage } from '@/pages/NotFoundPage'
 import { LoginPage } from '@/pages/auth/LoginPage'
 import { RegisterPage } from '@/pages/auth/RegisterPage'
 import { ProfilePage } from '@/pages/ProfilePage'
+import { EditProfilePage } from '@/pages/EditProfilePage'
 import { FeedPage } from '@/pages/FeedPage'
 import { AdminPage } from '@/pages/AdminPage'
 import { SearchPage } from '@/pages/SearchPage'
@@ -15,6 +16,7 @@ import { ChallengesPage } from '@/pages/ChallengesPage'
 import { ChallengeDetailPage } from '@/pages/ChallengeDetailPage'
 import { MyClaimsPage } from '@/pages/MyClaimsPage'
 import { ThemeApplier } from '@/entities/theme'
+import { ROUTES } from '@/shared/constants/routes'
 import '@/styles/theme-tokens.css'
 import '@/styles/theme-components.css'
 import '@/styles/themes/acid.css'
@@ -52,7 +54,8 @@ export function App() {
             {/* Protected routes — require auth */}
             <Route element={<ProtectedRoute />}>
               <Route path="/me" element={<MyClaimsPage />} />
-              <Route path="/profile/me" element={<ProfilePage />} />
+              <Route path={ROUTES.MY_PROFILE} element={<ProfilePage />} />
+              <Route path={ROUTES.EDIT_MY_PROFILE} element={<EditProfilePage />} />
               <Route path="/search" element={<SearchPage />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Route>

@@ -10,7 +10,7 @@ import { getThresholds, getExpertProgress } from '@/shared/lib/expert'
 import type { ExpertThreshold } from '@/shared/types'
 import { AvatarUpload } from '@/shared/ui/AvatarUpload'
 import { CrownIcon, ClownIcon } from '@/shared/ui'
-import { EditProfileModal } from '@/features/profile/EditProfileModal'
+import { OwnProfile } from '@/features/profile/OwnProfile'
 import { AchievementCard } from '@/features/profile/AchievementCard'
 import { isClaimVisibleInPublicProfile } from '@/entities/claims'
 
@@ -68,7 +68,7 @@ function ScoreBlock({ crowns, clowns }: { crowns: number; clowns: number }) {
 
 export function ProfilePage() {
   const { id } = useParams<{ id: string }>()
-  const { user: authUser, updateUser } = useAuthStore()
+  const { user: authUser } = useAuthStore()
 
   const profileId = id === 'me' || !id ? authUser?.id ?? '' : id
   const isOwn = profileId === authUser?.id
@@ -81,7 +81,6 @@ export function ProfilePage() {
   const loadScoresFor = useReactionsStore((s) => s.loadScoresFor)
   const score = useReactionsStore((s) => (profileId ? s.userScores[profileId] : undefined))
 
-  const [showEdit, setShowEdit] = useState(false)
   const [friendBusy, setFriendBusy] = useState(false)
   const [thresholds, setThresholds] = useState<ExpertThreshold[] | null>(null)
 
@@ -107,20 +106,6 @@ export function ProfilePage() {
 
   const liveProfile: LocalProfile | null = profileStore.profiles[profileId] ?? null
 
-  const handleSaveProfile = async (data: Pick<LocalProfile, 'name' | 'bio' | 'avatar' | 'contacts'>) => {
-    if (!profileId) return false
-    const saved = await profileStore.updateProfile(profileId, data)
-    if (saved && isOwn && data.name) {
-      updateUser({ name: data.name })
-    }
-    return saved
-  }
-
-  const handleAvatarChange = async (base64: string) => {
-    if (!profileId || !isOwn) return
-    await profileStore.updateProfile(profileId, { avatar: base64 })
-  }
-
   if (!profileId || profileStore.isLoading) {
     return (
       <div className="p-4 text-center" style={{ color: 'var(--cork-text-mute)' }}>Загрузка...</div>
@@ -132,6 +117,11 @@ export function ProfilePage() {
       <div className="p-4 text-center" style={{ color: 'var(--cork-text-mute)' }}>Профиль не найден</div>
     )
   }
+
+  const crowns = score?.crowns ?? 0
+  const clowns = score?.clowns ?? 0
+  const rank = thresholds ? getExpertProgress(crowns + clowns, thresholds) : null
+  if (isOwn) return <OwnProfile profile={liveProfile} crowns={crowns} clowns={clowns} rank={rank} />
 
   const registeredFormatted = (() => {
     try {
@@ -154,9 +144,9 @@ export function ProfilePage() {
             <AvatarUpload
               avatar={liveProfile.avatar}
               name={liveProfile.name}
-              onChange={handleAvatarChange}
+              onChange={() => undefined}
               size="lg"
-              editable={isOwn}
+              editable={false}
             />
           </div>
 
@@ -164,9 +154,7 @@ export function ProfilePage() {
             <div className="flex flex-wrap items-start justify-between gap-2">
               <h1 className="text-2xl font-bold leading-tight" style={{ color: 'var(--cork-text)' }}>{liveProfile.name}</h1>
               <div className="flex gap-2 flex-shrink-0">
-                {isOwn ? (
-                  <button type="button" className="cork-btn" onClick={() => setShowEdit(true)}>Редактировать</button>
-                ) : !authUser ? (
+                {!authUser ? (
                   <Link to="/login" className="cork-link text-sm">Войти, чтобы добавить в друзья</Link>
                 ) : (() => {
                   const rel = getRelationship(profileId)
@@ -250,99 +238,55 @@ export function ProfilePage() {
           <h2 className="text-sm font-semibold uppercase tracking-wide mb-2" style={{ color: 'var(--cork-text-mute)' }}>О себе</h2>
           <p className="text-sm whitespace-pre-wrap" style={{ color: 'var(--cork-text)' }}>{liveProfile.bio}</p>
         </div>
-      ) : isOwn ? (
-        <div className="border border-dashed rounded-md py-4 px-4 flex items-center justify-between" style={{ borderColor: 'var(--cork-border)' }}>
-          <span className="text-sm" style={{ color: 'var(--cork-text-mute)' }}>Расскажите о себе</span>
-          <button type="button" className="cork-btn" onClick={() => setShowEdit(true)}>Добавить описание</button>
-        </div>
       ) : null}
 
       {/* Score */}
-      <ScoreBlock crowns={score?.crowns ?? 0} clowns={score?.clowns ?? 0} />
+      <ScoreBlock crowns={crowns} clowns={clowns} />
 
       {/* Expert Tier */}
-      {thresholds && (() => {
-        const total = (score?.crowns ?? 0) + (score?.clowns ?? 0)
-        const rank = getExpertProgress(total, thresholds)
-        return (
-          <div className="cork-panel rank-card">
-            <div className="rank-card__top">
-              <span className="rank-card__icon">{rank.icon}</span>
-              <div className="rank-card__body">
-                <div className="rank-card__eyebrow">CORK Rank</div>
-                <div className="rank-card__title">{rank.displayTier}</div>
-              </div>
-              <div className="rank-card__score">
-                <b>{rank.reactions}</b>
-                <span>реакций</span>
-              </div>
+      {rank && (
+        <div className="cork-panel rank-card">
+          <div className="rank-card__top">
+            <span className="rank-card__icon">{rank.icon}</span>
+            <div className="rank-card__body">
+              <div className="rank-card__eyebrow">CORK Rank</div>
+              <div className="rank-card__title">{rank.displayTier}</div>
             </div>
-            <div className="rank-meter" aria-label={`Прогресс ранга ${rank.progressPct}%`}>
-              <span style={{ width: `${rank.progressPct}%` }} />
+            <div className="rank-card__score">
+              <b>{rank.reactions}</b>
+              <span>реакций</span>
             </div>
-            {isOwn && (
-              <div className="rank-card__foot">
-                <span>
-                  {rank.isMaxTier
-                    ? 'Максимальный ранг открыт'
-                    : `До ${rank.nextTier}: ${rank.remainingToNext}`}
-                </span>
-                <span>голос ×{rank.votePower}</span>
-                <span>{rank.canPropose ? 'может предлагать челленджи' : 'предложения с Silver'}</span>
-              </div>
+          </div>
+          <div className="rank-meter" aria-label={`Прогресс ранга ${rank.progressPct}%`}>
+            <span style={{ width: `${rank.progressPct}%` }} />
+          </div>
+        </div>
+      )}
+
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-xl font-semibold" style={{ color: 'var(--cork-text)' }}>
+            Заявки пользователя
+            {achievements.length > 0 && (
+              <span className="text-sm font-normal ml-1" style={{ color: 'var(--cork-text-mute)' }}>({achievements.length})</span>
             )}
-          </div>
-        )
-      })()}
-
-      {isOwn ? (
-        <div className="cork-panel flex items-center justify-between gap-3 flex-wrap">
-          <div>
-            <div className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--cork-text-mute)' }}>
-              Мои заявки
-            </div>
-            <p className="text-sm mt-1 mb-0" style={{ color: 'var(--cork-text-dim)' }}>
-              Следите за своими заявками и исходами в отдельном разделе.
-            </p>
-          </div>
-          <Link to="/me" className="cork-link text-sm font-semibold">
-            Открыть мои заявки
-          </Link>
+          </h2>
         </div>
-      ) : (
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-xl font-semibold" style={{ color: 'var(--cork-text)' }}>
-              Заявки пользователя
-              {achievements.length > 0 && (
-                <span className="text-sm font-normal ml-1" style={{ color: 'var(--cork-text-mute)' }}>({achievements.length})</span>
-              )}
-            </h2>
+
+        {achLoading ? (
+          <div className="py-5 text-center text-sm" style={{ color: 'var(--cork-text-mute)' }}>Загрузка...</div>
+        ) : achievements.length === 0 ? (
+          <div className="cork-empty">
+            <span className="text-sm">Публичных заявок пока нет</span>
           </div>
-
-          {achLoading ? (
-            <div className="py-5 text-center text-sm" style={{ color: 'var(--cork-text-mute)' }}>Загрузка...</div>
-          ) : achievements.length === 0 ? (
-            <div className="cork-empty">
-              <span className="text-sm">Публичных заявок пока нет</span>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              {achievements.map((ach) => (
-                <AchievementCard key={ach.id} achievement={ach} showModerationStatus={false} />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {showEdit && (
-        <EditProfileModal
-          profile={liveProfile}
-          onSave={handleSaveProfile}
-          onClose={() => setShowEdit(false)}
-        />
-      )}
+        ) : (
+          <div className="flex flex-col gap-2">
+            {achievements.map((ach) => (
+              <AchievementCard key={ach.id} achievement={ach} showModerationStatus={false} />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   )
 }

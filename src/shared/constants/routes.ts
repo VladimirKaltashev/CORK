@@ -5,6 +5,7 @@ export const ROUTES = {
   LOGIN: '/login',
   REGISTER: '/register',
   MY_PROFILE: '/profile/me',
+  EDIT_MY_PROFILE: '/profile/me/edit',
   PROFILE: '/profile/:id',
   ADMIN: '/admin',
   SEARCH: '/search',
