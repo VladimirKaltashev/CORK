@@ -1,13 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
 import { useAchievementsStore } from '@/entities/achievements/store'
 import { useAuthStore } from '@/entities/auth'
 import { supabase } from '@/shared/lib/supabase'
 import { showToast } from '@/shared/lib/toast'
-import { CalendarIcon } from '@/shared/ui'
 import type { AchievementCategory, ProofType } from '@/shared/types'
 import type { ClaimSubjectType, ClaimType } from '@/entities/claims'
 import { buildClaimMeta, defaultSubjectTypeForClaimType } from '@/entities/claims'
 import { applyChallengeContextToClaimMeta, buildChallengeThreadValue } from '@/entities/challenges/claimLinking'
+import { ClaimDatePicker, formatClaimDate } from './ClaimDatePicker'
+import { ComposerFieldButton, ComposerIcon, ComposerIconButton, ComposerOptions } from './claimComposerControls'
+import type { ComposerOption } from './claimComposerControls'
+import './ClaimComposer.css'
 
 const CATEGORIES: { value: AchievementCategory; label: string }[] = [
   { value: 'olympiad', label: 'Олимпиады' },
@@ -20,15 +24,15 @@ const CATEGORIES: { value: AchievementCategory; label: string }[] = [
   { value: 'other',    label: 'Другое' },
 ]
 
-const CLAIM_TYPES: { value: ClaimType; label: string }[] = [
-  { value: 'self_achievement',  label: 'Моё' },
-  { value: 'other_achievement', label: 'Нашёл' },
-  { value: 'fail',              label: 'Фейл' },
-  { value: 'flex',              label: 'Flex' },
-  { value: 'discovery',         label: 'Находка' },
-  { value: 'debate',            label: 'Спорно' },
-  { value: 'absurd',            label: 'Абсурд' },
-  { value: 'organization',      label: 'Орга/проект' },
+const CLAIM_TYPES: ComposerOption<ClaimType>[] = [
+  { value: 'self_achievement', label: 'Моё', icon: 'award', note: 'Личное достижение' },
+  { value: 'other_achievement', label: 'Нашёл', icon: 'search', note: 'Чужое достижение' },
+  { value: 'fail', label: 'Фейл', icon: 'fail' },
+  { value: 'flex', label: 'Flex', icon: 'bolt' },
+  { value: 'discovery', label: 'Находка', icon: 'compass', note: 'Полезная вещь или идея' },
+  { value: 'debate', label: 'Спорно', icon: 'debate' },
+  { value: 'absurd', label: 'Абсурд', icon: 'absurd' },
+  { value: 'organization', label: 'Орга/проект', icon: 'project' },
 ]
 
 const SUBJECT_TYPES: { value: ClaimSubjectType; label: string }[] = [
@@ -58,7 +62,17 @@ const HASHTAG_IDEAS = [
   'Клоунская заявка',
 ]
 
-const currentYear = new Date().getFullYear()
+const PICKER_TITLES = {
+  type: 'Тип заявки',
+  thread: 'Хэштег',
+  subject: 'О ком или о чём',
+  category: 'Раздел архива',
+  date: 'Дата события',
+}
+
+type Picker = keyof typeof PICKER_TITLES
+
+const isNarrowLayout = () => window.matchMedia?.('(max-width: 720px)').matches ?? false
 const MIN_YEAR = 2000
 const MAX_TEXT = 600
 const TITLE_LIMIT = 100
@@ -75,7 +89,14 @@ export function ClaimComposer({ onClose, challengeId, challengeTitle, onSubmitte
   const { user } = useAuthStore()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const pickerRef = useRef<HTMLElement>(null)
+  const pickerTrigger = useRef<HTMLElement | null>(null)
+  const focusPickerOnOpen = useRef(false)
+  const id = useId()
 
+  const [today] = useState(() => new Date())
+  const [picker, setPicker] = useState<Picker | null>(null)
   const [text, setText] = useState('')
   const [claimType, setClaimType] = useState<ClaimType>('self_achievement')
   const [subjectType, setSubjectType] = useState<ClaimSubjectType>('self')
@@ -84,7 +105,7 @@ export function ClaimComposer({ onClose, challengeId, challengeTitle, onSubmitte
 
   const [customThread, setCustomThread] = useState(initialChallengeThread)
   const [category, setCategory] = useState<AchievementCategory>('other')
-  const [year, setYear] = useState(currentYear)
+  const [year, setYear] = useState(today.getFullYear())
   const [eventDate, setEventDate] = useState<string | null>(null)
   const [proofType, setProofType] = useState<ProofType>('none')
   const [proofValue, setProofValue] = useState<string | undefined>()
@@ -92,22 +113,20 @@ export function ClaimComposer({ onClose, challengeId, challengeTitle, onSubmitte
   const subjectPristine = useRef(true)
 
   useEffect(() => {
-    textareaRef.current?.focus()
+    const returnFocus = document.activeElement
+    const initialFocus = isNarrowLayout() ? dialogRef : textareaRef
+    initialFocus.current?.focus({ preventScroll: true })
+    return () => {
+      if (returnFocus instanceof HTMLElement && returnFocus.isConnected) returnFocus.focus({ preventScroll: true })
+    }
   }, [])
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-
-  useEffect(() => {
-    if (subjectPristine.current) {
-      setSubjectType(defaultSubjectTypeForClaimType(claimType))
-    }
-  }, [claimType])
+  useLayoutEffect(() => {
+    if (!picker || !focusPickerOnOpen.current) return
+    focusPickerOnOpen.current = false
+    pickerRef.current?.focus({ preventScroll: true })
+    if (isNarrowLayout()) pickerRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [picker])
 
   const trimmed = text.trim()
   const canSubmit = trimmed.length >= 3 && !submitting && (proofType !== 'url' || !!proofValue?.trim())
@@ -223,289 +242,218 @@ export function ClaimComposer({ onClose, challengeId, challengeTitle, onSubmitte
     }
   }
 
-  const countLeft = MAX_TEXT - text.length
-  const dateControl = eventDate === null ? (
-    <div className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs" style={{ color: 'var(--cork-text-dim)' }}>
-      <CalendarIcon className="w-4 h-4" />
-      <input
-        aria-label="Год события"
-        type="number"
-        min={MIN_YEAR}
-        max={currentYear}
-        value={year}
-        onChange={(e) => {
-          const v = parseInt(e.target.value, 10)
-          if (!isNaN(v)) setYear(Math.max(MIN_YEAR, Math.min(currentYear, v)))
-        }}
-        className="w-14 bg-transparent border-0 outline-none text-xs font-medium tabular-nums"
-        style={{ color: 'var(--cork-text)' }}
-      />
-      <button
-        type="button"
-        onClick={() => setEventDate(`${year}-01-01`)}
-        className="ml-1 font-medium"
-        style={{ color: 'var(--cork-brand)' }}
-      >
-        + дата
-      </button>
-    </div>
-  ) : (
-    <div className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs" style={{ color: 'var(--cork-text)' }}>
-      <CalendarIcon className="w-4 h-4" />
-      <input
-        aria-label="Дата события"
-        type="date"
-        min={`${MIN_YEAR}-01-01`}
-        max={`${currentYear}-12-31`}
-        value={eventDate}
-        onChange={(e) => {
-          const v = e.target.value
-          if (!v) return
-          setEventDate(v)
-          setYear(parseInt(v.slice(0, 4), 10))
-        }}
-        className="bg-transparent border-0 outline-none text-xs font-medium"
-        style={{ color: 'var(--cork-text)' }}
-      />
-      <button
-        type="button"
-        onClick={() => setEventDate(null)}
-        aria-label="Только год"
-        title="Только год"
-        style={{ color: 'var(--cork-text-mute)' }}
-      >
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-          <path d="M6 6l12 12M6 18L18 6" />
-        </svg>
-      </button>
-    </div>
-  )
+  const closePicker = (restoreFocus = true) => {
+    setPicker(null)
+    if (restoreFocus) pickerTrigger.current?.focus()
+  }
+
+  const togglePicker = (next: Picker, trigger: HTMLElement) => {
+    if (picker === next) {
+      closePicker()
+      return
+    }
+    pickerTrigger.current = trigger
+    focusPickerOnOpen.current = true
+    setPicker(next)
+  }
+
+  const finishChoice = () => {
+    if (isNarrowLayout()) closePicker()
+  }
+
+  const handleDialogKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape') {
+      event.stopPropagation()
+      if (picker) closePicker()
+      else onClose()
+      return
+    }
+    if (event.key !== 'Tab') return
+    const focusable = [...event.currentTarget.querySelectorAll<HTMLElement>(
+      'button:not(:disabled), input:not([hidden]):not(:disabled), textarea, summary',
+    )].filter(element => element.tabIndex >= 0 && (!element.closest('details:not([open])') || element.matches('summary')))
+    const first = focusable[0]
+    const last = focusable.at(-1)
+    if (event.shiftKey && (event.target === first || event.target === event.currentTarget)) {
+      event.preventDefault()
+      last?.focus()
+    } else if (!event.shiftKey && event.target === last) {
+      event.preventDefault()
+      first?.focus()
+    }
+  }
+
+  const pickerId = id + '-picker'
+  const title = challengeId ? 'Заявка в челлендж' : 'Новая заявка'
+  const tagText = customThread.trim().replace(/^#+/, '').trim()
+  const tagQuery = tagText.toLocaleLowerCase('ru')
+  const tagOptions = HASHTAG_IDEAS.filter(tag => tag.toLocaleLowerCase('ru').includes(tagQuery))
+    .map(tag => ({ value: tag, label: tag }))
+
+  let pickerContent: ReactNode
+  switch (picker) {
+    case 'type':
+      pickerContent = <ComposerOptions options={CLAIM_TYPES} value={claimType} onSelect={next => {
+        setClaimType(next)
+        if (subjectPristine.current) setSubjectType(defaultSubjectTypeForClaimType(next))
+        finishChoice()
+      }} />
+      break
+    case 'thread':
+      pickerContent = (
+        <>
+          <p className="claim-composer__hint">Выбери подсказку или впиши свою тему</p>
+          {tagOptions.length ? <ComposerOptions options={tagOptions} value={tagText} onSelect={tag => {
+            setCustomThread(tag)
+            finishChoice()
+          }} /> : <p className="claim-composer__hint">Можно оставить свой хэштег</p>}
+        </>
+      )
+      break
+    case 'subject':
+      pickerContent = <ComposerOptions options={SUBJECT_TYPES} value={subjectType} onSelect={next => {
+        subjectPristine.current = false
+        setSubjectType(next)
+        finishChoice()
+      }} />
+      break
+    case 'category':
+      pickerContent = <ComposerOptions options={CATEGORIES} value={category} onSelect={next => {
+        setCategory(next)
+        finishChoice()
+      }} />
+      break
+    case 'date':
+      pickerContent = <ClaimDatePicker value={eventDate} year={year} minYear={MIN_YEAR} today={today} onChange={(date, selectedYear) => {
+        setEventDate(date)
+        setYear(selectedYear)
+      }} />
+      break
+  }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/50 p-3 sm:p-6" onClick={onClose}>
-      <div
-        role="dialog" aria-modal="true" aria-label={challengeId ? 'Заявка в челлендж' : 'Новая заявка'}
-        data-feed-composer
-        className="w-full max-w-xl overflow-hidden max-h-[92vh] flex flex-col"
-        style={{ background: 'var(--cork-surface)', borderRadius: 'var(--cork-radius-card)', boxShadow: 'var(--cork-shadow-lg)' }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="feed-composer-heading flex items-center justify-between px-4 py-3 border-b" style={{ borderColor: 'var(--cork-border-light)' }}>
-          <div>
-            <span className="feed-heading-gem" aria-hidden="true" />
-            <span className="text-sm font-semibold" style={{ color: 'var(--cork-text)' }}>
-              {challengeId ? 'Заявка в челлендж' : 'Новая заявка'}
-            </span>
-            {challengeTitle && (
-              <span className="text-xs ml-2 px-2 py-0.5 rounded" style={{ background: 'var(--cork-surface-2)', color: 'var(--cork-brand)' }}>
-                {challengeTitle}
-              </span>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Закрыть"
-            className="transition-colors"
-            style={{ color: 'var(--cork-text-mute)' }}
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
-        </div>
-
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto px-4 py-4">
-          <div className="feed-composer-text flex gap-3">
-            <div className="flex-1 min-w-0">
-              <textarea
-                ref={textareaRef}
-                value={text}
-                onChange={(e) => setText(e.target.value.slice(0, MAX_TEXT))}
-                onKeyDown={handleKeyDown}
-                rows={4}
-                aria-label="Текст заявки"
-                placeholder="Что случилось? Расскажи в нескольких строках."
-                className="w-full resize-none border-0 outline-none text-base leading-relaxed bg-transparent"
-                style={{ color: 'var(--cork-text)' }}
-              />
+    <div className="claim-composer-overlay" onClick={onClose}>
+      <div className="claim-composer" data-picker-open={!!picker} role="dialog" aria-modal="true" aria-labelledby={id + '-title'}
+        ref={dialogRef} tabIndex={-1} onKeyDown={handleDialogKey} onClick={event => event.stopPropagation()}>
+        <header className="claim-composer__header">
+          <div className="claim-composer__title">
+            <span className="claim-composer__title-mark"><ComposerIcon name="edit" /></span>
+            <div>
+              <h2 id={id + '-title'}>{title}</h2>
+              {challengeTitle && <p>{challengeTitle}</p>}
             </div>
           </div>
+          <ComposerIconButton icon="close" label="Закрыть" onClick={onClose} />
+        </header>
 
-          <div className="feed-composer-fields">
-            <label>Тип заявки
-              <select value={claimType} onChange={(event) => setClaimType(event.target.value as ClaimType)}>
-                {CLAIM_TYPES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-              </select>
-            </label>
-            <label>Хэштег <small>по желанию</small>
-              <span className="feed-hashtag-input"><b aria-hidden="true">#</b>
-                <input list="feed-thread-ideas" value={customThread} placeholder="Своя тема"
-                  onChange={(event) => setCustomThread(event.target.value)} />
-              </span>
-              <datalist id="feed-thread-ideas">
-                {HASHTAG_IDEAS.map((tag) => <option key={tag} value={tag} />)}
-              </datalist>
-            </label>
-            <details className="feed-composer-details">
-              <summary>Дополнительные поля</summary>
-              <div>
-                <label>О ком или о чём
-                  <select value={subjectType} onChange={(event) => {
-                    subjectPristine.current = false
-                    setSubjectType(event.target.value as ClaimSubjectType)
-                  }}>
-                    {SUBJECT_TYPES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-                  </select>
-                </label>
-                <label>Раздел архива
-                  <select value={category} onChange={(event) => setCategory(event.target.value as AchievementCategory)}>
-                    {CATEGORIES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-                  </select>
-                </label>
-                {subjectType !== 'self' && <label>Название или имя
-                  <input value={subjectName} onChange={(event) => setSubjectName(event.target.value)} placeholder={SUBJECT_PLACEHOLDERS[subjectType]} />
-                </label>}
-                <div className="feed-composer-date"><span>Дата события</span>{dateControl}</div>
+        <div className="claim-composer__body">
+          <div className="claim-composer__fields">
+            <label className="claim-composer__label" htmlFor={id + '-text'}>Текст заявки</label>
+            <div className="claim-composer__writing">
+              <textarea ref={textareaRef} id={id + '-text'} value={text} maxLength={MAX_TEXT} rows={3}
+                onChange={event => setText(event.target.value.slice(0, MAX_TEXT))} onKeyDown={handleKeyDown}
+                placeholder="Что случилось? Расскажи в нескольких строках." />
+              <span className="claim-composer__count">{text.length} / {MAX_TEXT}</span>
+            </div>
+
+            <div className="claim-composer__field-grid">
+              <ComposerFieldButton label={PICKER_TITLES.type} icon="type" expanded={picker === 'type'} panelId={pickerId}
+                onClick={event => togglePicker('type', event.currentTarget)}>
+                {CLAIM_TYPES.find(option => option.value === claimType)?.label}
+              </ComposerFieldButton>
+              <div className="claim-composer__field">
+                <label className="claim-composer__label" htmlFor={id + '-thread'}>Хэштег <small>по желанию</small></label>
+                <div className="claim-composer__control claim-composer__tag" data-expanded={picker === 'thread'}>
+                  <span aria-hidden="true">#</span>
+                  <input id={id + '-thread'} value={customThread} placeholder="Своя тема" autoComplete="off"
+                    onChange={event => {
+                      setCustomThread(event.target.value)
+                      if (picker !== 'thread') {
+                        pickerTrigger.current = event.currentTarget
+                        setPicker('thread')
+                      }
+                    }} />
+                  <button type="button" className="claim-composer__icon-button" aria-label="Подсказки для хэштега"
+                    aria-controls={pickerId} aria-expanded={picker === 'thread'}
+                    onClick={event => togglePicker('thread', event.currentTarget)}>
+                    <ComposerIcon name="down" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <details className="claim-composer__details" onToggle={event => {
+              if (!event.currentTarget.open && (picker === 'subject' || picker === 'category' || picker === 'date')) closePicker(false)
+            }}>
+              <summary><ComposerIcon name="down" /> Дополнительные поля</summary>
+              <div className="claim-composer__field-grid">
+                <ComposerFieldButton label={PICKER_TITLES.subject} icon="person" expanded={picker === 'subject'} panelId={pickerId}
+                  onClick={event => togglePicker('subject', event.currentTarget)}>
+                  {SUBJECT_TYPES.find(option => option.value === subjectType)?.label}
+                </ComposerFieldButton>
+                <ComposerFieldButton label={PICKER_TITLES.category} icon="archive" expanded={picker === 'category'} panelId={pickerId}
+                  onClick={event => togglePicker('category', event.currentTarget)}>
+                  {CATEGORIES.find(option => option.value === category)?.label}
+                </ComposerFieldButton>
+                {subjectType !== 'self' && (
+                  <div className="claim-composer__wide">
+                    <label className="claim-composer__label" htmlFor={id + '-subject-name'}>Название или имя</label>
+                    <input className="claim-composer__control" id={id + '-subject-name'} value={subjectName}
+                      placeholder={SUBJECT_PLACEHOLDERS[subjectType]} onChange={event => setSubjectName(event.target.value)} />
+                  </div>
+                )}
+                <div className="claim-composer__wide">
+                  <ComposerFieldButton label={PICKER_TITLES.date} icon="date" expanded={picker === 'date'} panelId={pickerId}
+                    onClick={event => togglePicker('date', event.currentTarget)}>
+                    {eventDate ? formatClaimDate(eventDate) : year}
+                    <small>{eventDate ? 'Точная дата' : 'Только год'}</small>
+                  </ComposerFieldButton>
+                </div>
               </div>
             </details>
+
+            {proofType === 'photo' && proofValue && (
+              <div className="claim-composer__attachment">
+                <img src={proofValue} alt="Прикреплённое фото" />
+                <ComposerIconButton icon="close" label="Убрать фото" onClick={() => handleProofTypeChange('none')} />
+              </div>
+            )}
+            {proofType === 'url' && (
+              <div className="claim-composer__attachment">
+                <input type="url" className="claim-composer__control" aria-label="Ссылка для заявки" placeholder="https://…"
+                  value={proofValue ?? ''} onChange={event => setProofValue(event.target.value)} />
+                <ComposerIconButton icon="close" label="Убрать ссылку" onClick={() => handleProofTypeChange('none')} />
+              </div>
+            )}
           </div>
 
-          {/* Proof preview / picker */}
-          {proofType === 'photo' && proofValue && (
-            <div className="mt-3 relative inline-block">
-              <img src={proofValue} alt="Прикреплённое фото" className="max-h-48 object-cover" style={{ borderRadius: 'var(--cork-radius-card)', border: '1px solid var(--cork-border)' }} />
-              <button
-                type="button"
-                onClick={() => handleProofTypeChange('none')}
-                aria-label="Убрать фото"
-                className="absolute top-2 right-2 w-7 h-7 flex items-center justify-center transition-colors"
-                style={{ background: 'rgba(0,0,0,0.6)', color: '#fff', borderRadius: 'var(--cork-radius-pill)' }}
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                  <path d="M6 6l12 12M6 18L18 6" />
-                </svg>
-              </button>
-            </div>
-          )}
-          {proofType === 'url' && (
-            <div className="mt-3 flex items-center gap-2 px-3 py-2" style={{ borderRadius: 'var(--cork-radius-card)', border: '1px solid var(--cork-border)', background: 'var(--cork-surface-2)' }}>
-              <input
-                type="url"
-                placeholder="https://..."
-                value={proofValue ?? ''}
-                onChange={(e) => setProofValue(e.target.value)}
-                className="flex-1 border-0 outline-none text-sm bg-transparent"
-                style={{ color: 'var(--cork-text)' }}
-              />
-              <button
-                type="button"
-                onClick={() => handleProofTypeChange('none')}
-                aria-label="Убрать ссылку"
-                style={{ color: 'var(--cork-text-mute)' }}
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                  <path d="M6 6l12 12M6 18L18 6" />
-                </svg>
-              </button>
-            </div>
-          )}
+          <section className="claim-composer__picker" id={pickerId} ref={pickerRef} tabIndex={-1}
+            aria-labelledby={picker ? id + '-picker-title' : undefined} hidden={!picker}>
+            {picker && <>
+              <header className="claim-composer__picker-header">
+                <h3 id={id + '-picker-title'}>{PICKER_TITLES[picker]}</h3>
+                <ComposerIconButton icon="close" label="Закрыть панель" onClick={() => closePicker()} />
+              </header>
+              {pickerContent}
+            </>}
+          </section>
         </div>
 
-        {/* Footer */}
-        <div className="feed-composer-footer flex items-center justify-between gap-2 px-4 py-3 border-t" style={{ borderColor: 'var(--cork-border-light)', background: 'var(--cork-surface-2)' }}>
-          <div className="flex items-center gap-1">
-            <ToolbarButton
-              active={proofType === 'photo'}
-              title="Прикрепить фото"
-              onClick={() => {
-                if (proofType === 'photo') {
-                  handleProofTypeChange('none')
-                } else {
-                  fileInputRef.current?.click()
-                }
-              }}
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="5" width="18" height="14" rx="2" />
-                <circle cx="8.5" cy="10.5" r="1.5" />
-                <path d="M21 17l-5-5L5 21" />
-              </svg>
-            </ToolbarButton>
-
-            <ToolbarButton
-              active={proofType === 'url'}
-              title="Прикрепить ссылку"
-              onClick={() => handleProofTypeChange(proofType === 'url' ? 'none' : 'url')}
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71" />
-                <path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71" />
-              </svg>
-            </ToolbarButton>
-
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handleImageChange}
-            />
+        <footer className="claim-composer__footer">
+          <div className="claim-composer__proof">
+            <ComposerIconButton icon="photo" label="Прикрепить фото" active={proofType === 'photo'} onClick={() => {
+              if (proofType === 'photo') handleProofTypeChange('none')
+              else fileInputRef.current?.click()
+            }} />
+            <ComposerIconButton icon="link" label="Прикрепить ссылку" active={proofType === 'url'}
+              onClick={() => handleProofTypeChange(proofType === 'url' ? 'none' : 'url')} />
+            <input ref={fileInputRef} type="file" accept="image/*" hidden onChange={handleImageChange} />
           </div>
-
-          <div className="flex items-center gap-2.5">
-            <span className="text-xs tabular-nums" style={{ color: countLeft < 50 ? 'var(--cork-brand-2)' : 'var(--cork-text-mute)' }}>
-              {countLeft}
-            </span>
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={!canSubmit}
-              className="px-4 py-1.5 text-sm font-semibold shadow-sm transition-colors"
-              style={{
-                borderRadius: 'var(--cork-radius-pill)',
-                background: canSubmit ? 'var(--cork-brand)' : 'var(--cork-surface-3)',
-                color: canSubmit ? 'var(--cork-brand-ink)' : 'var(--cork-text-mute)',
-                cursor: canSubmit ? 'pointer' : 'not-allowed',
-              }}
-            >
-              {submitting ? 'Отправка...' : challengeId ? 'Добавить в челлендж' : 'Опубликовать'}
-            </button>
-          </div>
-        </div>
+          <button type="button" className="claim-composer__publish" onClick={handleSubmit} disabled={!canSubmit}>
+            {submitting ? 'Отправка...' : challengeId ? 'Добавить в челлендж' : 'Опубликовать'}
+          </button>
+        </footer>
       </div>
     </div>
-  )
-}
-
-function ToolbarButton({
-  active,
-  title,
-  onClick,
-  children,
-}: {
-  active: boolean
-  title: string
-  onClick: () => void
-  children: React.ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={title}
-      aria-label={title}
-      className="inline-flex items-center justify-center w-8 h-8 transition-colors"
-      style={{
-        borderRadius: 'var(--cork-radius-btn)',
-        background: active ? 'var(--cork-surface-3)' : 'transparent',
-        color: active ? 'var(--cork-brand)' : 'var(--cork-text-mute)',
-      }}
-    >
-      {children}
-    </button>
   )
 }

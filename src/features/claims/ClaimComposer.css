@@ -1,0 +1,448 @@
+.claim-composer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: #10090ec0;
+}
+
+.claim-composer {
+  --composer-shell: #19161c;
+  --composer-side: #211a22;
+  --composer-field: #211d25;
+  --composer-hover: #362632;
+  --composer-line: #493b46;
+  --composer-rule: #352b35;
+  --composer-text: #f6ecee;
+  --composer-muted: #c1acb8;
+  --composer-faint: #a5929e;
+  --composer-accent: #ffa4b5;
+  --composer-fill: #f395a8;
+  --composer-ink: #2c101a;
+  --composer-tint: #442631;
+  --composer-shine: #722e47;
+  --composer-shadow: #070408b0;
+  --composer-radius: 10px;
+  --composer-control-radius: 6px;
+  --composer-heading: Georgia, 'Times New Roman', serif;
+
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 600px);
+  max-height: calc(100dvh - 32px);
+  background: var(--composer-shell);
+  color: var(--composer-text);
+  border: 1px solid var(--composer-line);
+  border-radius: var(--composer-radius);
+  box-shadow: 0 22px 75px var(--composer-shadow);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+[data-theme="acid"] .claim-composer {
+  --composer-shell: #131b15;
+  --composer-side: #18221a;
+  --composer-field: #1a241b;
+  --composer-hover: #2a3927;
+  --composer-line: #4a5e43;
+  --composer-rule: #31432f;
+  --composer-text: #eff5e8;
+  --composer-muted: #b7c8b0;
+  --composer-faint: #9aaf94;
+  --composer-accent: #d0f586;
+  --composer-fill: #c9f17b;
+  --composer-ink: #17230b;
+  --composer-tint: #333f23;
+  --composer-shine: #536f2b;
+  --composer-shadow: #050905c7;
+  --composer-radius: 2px;
+  --composer-control-radius: 2px;
+  --composer-heading: ui-monospace, monospace;
+}
+
+[data-theme="blueprint"] .claim-composer-overlay { background: #1e39586b; }
+
+[data-theme="blueprint"] .claim-composer {
+  --composer-shell: #fafcff;
+  --composer-side: #eaf2fa;
+  --composer-field: #f0f6fc;
+  --composer-hover: #d8e8f7;
+  --composer-line: #a6bdd5;
+  --composer-rule: #c9d9e9;
+  --composer-text: #162e50;
+  --composer-muted: #395777;
+  --composer-faint: #4d6782;
+  --composer-accent: #245695;
+  --composer-fill: #245a9e;
+  --composer-ink: #fff;
+  --composer-tint: #d9e8fa;
+  --composer-shine: #91b3d7;
+  --composer-shadow: #3e648746;
+  --composer-radius: 6px;
+  --composer-control-radius: 4px;
+  --composer-heading: system-ui, sans-serif;
+}
+
+.claim-composer[data-picker-open="true"] { width: min(100%, 960px); }
+.claim-composer::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: -1px 0 auto;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--composer-shine) 12%, var(--composer-accent) 34%, var(--composer-shine) 65%, transparent);
+}
+.claim-composer :focus-visible {
+  outline: 2px solid var(--composer-accent);
+  outline-offset: 2px;
+}
+.claim-composer:focus,
+.claim-composer__picker:focus { outline: none; }
+
+.claim-composer__header,
+.claim-composer__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 24px;
+  flex-shrink: 0;
+}
+.claim-composer__header {
+  border-bottom: 1px solid var(--composer-rule);
+  border-radius: var(--composer-radius) var(--composer-radius) 0 0;
+  background: linear-gradient(117deg, var(--composer-side), var(--composer-shell) 60%);
+}
+.claim-composer__title {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.claim-composer__title h2 {
+  font: 650 clamp(24px, 3vw, 36px)/1.1 var(--composer-heading);
+  letter-spacing: -.045em;
+}
+.claim-composer__title p { margin-top: 4px; color: var(--composer-muted); font-size: 13px; }
+.claim-composer__title-mark {
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  flex: none;
+  background: var(--composer-tint);
+  color: var(--composer-accent);
+  border: 1px solid var(--composer-shine);
+  border-radius: var(--composer-control-radius);
+}
+
+.claim-composer__icon { width: 19px; height: 19px; flex: none; }
+.claim-composer__icon-button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 39px;
+  height: 39px;
+  border: 1px solid var(--composer-line);
+  border-radius: var(--composer-control-radius);
+  color: var(--composer-muted);
+}
+.claim-composer__icon-button:enabled:hover,
+.claim-composer__icon-button[aria-pressed="true"] {
+  color: var(--composer-accent);
+  border-color: var(--composer-shine);
+  background: var(--composer-tint);
+}
+.claim-composer__icon-button:disabled { opacity: .4; }
+
+.claim-composer__body {
+  display: grid;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.claim-composer[data-picker-open="true"] .claim-composer__body {
+  grid-template-columns: minmax(0, 1.44fr) minmax(320px, 1fr);
+}
+.claim-composer__fields { min-width: 0; padding: 22px 24px 24px; }
+.claim-composer__label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin-bottom: 7px;
+  font-size: 14px;
+  font-weight: 670;
+}
+.claim-composer__label small,
+.claim-composer__value small { color: var(--composer-muted); font-size: 12px; font-weight: 460; }
+.claim-composer__writing {
+  display: grid;
+  padding: 11px 13px 8px;
+  border: 1px solid var(--composer-line);
+  border-radius: var(--composer-control-radius);
+  background: var(--composer-field);
+}
+.claim-composer__writing textarea {
+  width: 100%;
+  min-height: 86px;
+  resize: vertical;
+  background: transparent;
+  line-height: 1.55;
+}
+.claim-composer :is(textarea, input)::placeholder { color: var(--composer-faint); }
+.claim-composer__writing:focus-within,
+.claim-composer__tag:focus-within { border-color: var(--composer-accent); }
+.claim-composer :is(.claim-composer__writing textarea, .claim-composer__tag input):focus-visible { outline: none; }
+.claim-composer__count {
+  justify-self: end;
+  color: var(--composer-faint);
+  font: 12px/1.35 ui-monospace, monospace;
+}
+.claim-composer__field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px 14px;
+  margin-top: 17px;
+}
+.claim-composer__wide { grid-column: 1 / -1; min-width: 0; }
+.claim-composer__control {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 45px;
+  padding: 8px 11px;
+  border: 1px solid var(--composer-line);
+  border-radius: var(--composer-control-radius);
+  background: var(--composer-field);
+  text-align: left;
+  font-weight: 620;
+}
+.claim-composer__control:hover,
+.claim-composer__control[aria-expanded="true"],
+.claim-composer__tag[data-expanded="true"] { border-color: var(--composer-accent); }
+.claim-composer__control > .claim-composer__icon:first-child,
+.claim-composer__tag > span { color: var(--composer-accent); }
+.claim-composer__control > .claim-composer__icon:last-child {
+  width: 15px;
+  height: 15px;
+  margin-left: auto;
+  color: var(--composer-muted);
+}
+.claim-composer__control[aria-expanded="true"] > .claim-composer__icon:last-child,
+.claim-composer__tag button[aria-expanded="true"] svg,
+.claim-composer__details[open] summary svg { transform: rotate(180deg); }
+.claim-composer__value {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  overflow-wrap: anywhere;
+}
+.claim-composer__tag { gap: 7px; padding-block: 0; padding-right: 4px; }
+.claim-composer__tag > span { font: 620 17px ui-monospace, monospace; }
+.claim-composer__tag input { min-width: 0; width: 100%; padding: 9px 0; background: transparent; font-weight: 500; }
+.claim-composer__tag .claim-composer__icon-button { width: 35px; height: 35px; border-color: transparent; }
+.claim-composer input.claim-composer__control { display: block; min-width: 0; font-weight: 500; }
+
+.claim-composer__details { margin-top: 19px; padding-top: 13px; border-top: 1px solid var(--composer-rule); }
+.claim-composer__details summary {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 6px;
+  color: var(--composer-muted);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 630;
+  list-style: none;
+}
+.claim-composer__details summary::-webkit-details-marker { display: none; }
+.claim-composer__details summary:hover { color: var(--composer-text); }
+.claim-composer__details summary svg { width: 15px; height: 15px; }
+.claim-composer__details .claim-composer__field-grid { margin-top: 12px; }
+
+.claim-composer__picker {
+  position: relative;
+  min-width: 0;
+  padding: 21px;
+  border-left: 1px solid var(--composer-rule);
+  background: linear-gradient(150deg, var(--composer-side), var(--composer-shell) 190%);
+}
+.claim-composer__picker::before {
+  content: '';
+  position: absolute;
+  inset: 22px auto 22px -1px;
+  width: 1px;
+  background: linear-gradient(transparent, var(--composer-shine), transparent);
+}
+.claim-composer__picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.claim-composer__picker-header h3 { font-size: 19px; font-weight: 690; line-height: 1.25; letter-spacing: -.025em; }
+.claim-composer__picker-header .claim-composer__icon-button { width: 34px; height: 34px; }
+.claim-composer__hint { margin: -2px 0 12px; color: var(--composer-muted); font-size: 13px; }
+
+.claim-composer__options { display: grid; gap: 5px; }
+.claim-composer__option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 6px 10px;
+  border: 1px solid var(--composer-rule);
+  border-radius: var(--composer-control-radius);
+  background: var(--composer-shell);
+  text-align: left;
+}
+.claim-composer__option:hover { border-color: var(--composer-line); background: var(--composer-hover); }
+.claim-composer__option[aria-pressed="true"] { border-color: var(--composer-shine); background: var(--composer-tint); }
+.claim-composer__option > span { flex: 1; min-width: 0; }
+.claim-composer__option strong { display: block; font-weight: 680; }
+.claim-composer__option small { display: block; color: var(--composer-muted); font-size: 12px; }
+.claim-composer__option svg { width: 17px; height: 17px; color: var(--composer-accent); }
+.claim-composer__option[aria-pressed="false"] svg:last-child { visibility: hidden; }
+
+.claim-composer__calendar {
+  padding: 10px;
+  border: 1px solid var(--composer-line);
+  border-radius: var(--composer-control-radius);
+  background: var(--composer-shell);
+}
+.claim-composer__calendar-nav,
+.claim-composer__calendar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.claim-composer__calendar-nav { margin-bottom: 9px; }
+.claim-composer__calendar-nav .claim-composer__icon-button { width: 34px; height: 34px; }
+.claim-composer__calendar-caption { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
+.claim-composer__calendar-caption button,
+.claim-composer__secondary {
+  min-height: 34px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--composer-control-radius);
+  font-size: 14px;
+  font-weight: 690;
+}
+.claim-composer__calendar-caption button:hover,
+.claim-composer__calendar-caption [aria-pressed="true"],
+.claim-composer__secondary:hover {
+  border-color: var(--composer-shine);
+  background: var(--composer-tint);
+  color: var(--composer-accent);
+}
+.claim-composer__week,
+.claim-composer__days,
+.claim-composer__calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+.claim-composer__week { margin-bottom: 4px; }
+.claim-composer__week span { padding: 4px 0; color: var(--composer-muted); text-align: center; font-size: 12px; font-weight: 640; }
+.claim-composer__week span:nth-last-child(-n+2) { color: var(--composer-accent); }
+.claim-composer__calendar-cell {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 37px;
+  padding: 2px;
+  border: 1px solid transparent;
+  border-radius: var(--composer-control-radius);
+  font: 540 14px ui-monospace, monospace;
+}
+.claim-composer__calendar-cell.is-outside { color: var(--composer-faint); opacity: .65; }
+button.claim-composer__calendar-cell:hover { border-color: var(--composer-shine); background: var(--composer-tint); }
+.claim-composer__calendar-cell[aria-current="date"] { border-color: var(--composer-shine); color: var(--composer-accent); }
+button.claim-composer__calendar-cell[aria-pressed="true"] {
+  color: var(--composer-ink);
+  border-color: var(--composer-fill);
+  background: var(--composer-fill);
+  font-weight: 800;
+}
+.claim-composer__calendar-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.claim-composer__calendar-grid .claim-composer__calendar-cell { min-height: 43px; }
+.claim-composer__years { max-height: 229px; padding: 3px; overflow: auto; overscroll-behavior: contain; }
+.claim-composer__calendar-actions { margin-top: 12px; }
+.claim-composer__secondary {
+  min-height: 38px;
+  padding: 6px 11px;
+  border-color: var(--composer-line);
+  background: var(--composer-field);
+  font-size: 13px;
+}
+.claim-composer__today { padding: 7px 5px; color: var(--composer-accent); font-size: 13px; font-weight: 700; }
+.claim-composer__today:hover { text-decoration: underline; }
+
+.claim-composer__footer {
+  padding-block: 13px;
+  border-top: 1px solid var(--composer-rule);
+}
+.claim-composer__proof { display: flex; gap: 7px; }
+.claim-composer__publish {
+  min-height: 42px;
+  padding: 7px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--composer-control-radius);
+  background: var(--composer-fill);
+  color: var(--composer-ink);
+  font-weight: 780;
+}
+.claim-composer__publish:enabled:hover { filter: brightness(1.1); }
+.claim-composer__publish:disabled {
+  border-color: var(--composer-line);
+  background: var(--composer-field);
+  color: var(--composer-faint);
+}
+.claim-composer__attachment { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.claim-composer__attachment img {
+  max-width: calc(100% - 47px);
+  max-height: 180px;
+  border: 1px solid var(--composer-line);
+  border-radius: var(--composer-control-radius);
+}
+
+@media (max-width: 720px) {
+  .claim-composer-overlay { padding: 12px; }
+  .claim-composer,
+  .claim-composer[data-picker-open="true"] { max-height: calc(100dvh - 24px); width: min(100%, 540px); }
+  .claim-composer[data-picker-open="true"] .claim-composer__body { grid-template-columns: minmax(0, 1fr); }
+  .claim-composer__header,
+  .claim-composer__footer,
+  .claim-composer__fields,
+  .claim-composer__picker { padding-inline: 15px; }
+  .claim-composer__header,
+  .claim-composer__fields { padding-block: 14px; }
+  .claim-composer__picker {
+    border-top: 1px solid var(--composer-rule);
+    border-left: 0;
+    padding-block: 16px;
+    scroll-margin-top: 8px;
+  }
+  .claim-composer__picker::before { display: none; }
+  .claim-composer__calendar-cell { min-height: 42px; }
+}
+
+@media (max-width: 380px) {
+  .claim-composer__field-grid { gap: 12px 8px; }
+  .claim-composer__control { gap: 5px; padding-inline: 7px; }
+  .claim-composer__tag { padding-right: 2px; }
+  .claim-composer__publish { padding-inline: 10px; font-size: 14px; }
+}
