@@ -8,7 +8,6 @@ interface PointerSample {
 }
 
 interface TrailSegment {
-  bit?: string
   startX: number
   startY: number
   endX: number
@@ -17,7 +16,18 @@ interface TrailSegment {
   time: number
 }
 
+interface BinaryMark {
+  x: number
+  y: number
+  digit: '0' | '1'
+}
+
 const TRAIL_LIFE = 220
+const BINARY_LIFE = 225
+const BINARY_SPACING = 9
+const BINARY_LENGTH = 81
+const BINARY_CURSOR_GAP = 11
+const MAX_BINARY_MARKS = BINARY_LENGTH / BINARY_SPACING
 const FAST_MOVE_THRESHOLD = 1.3
 const MIN_SEGMENT_DISTANCE = 10
 const MAX_SEGMENTS = 18
@@ -36,11 +46,11 @@ export function CursorSmear() {
     if (!context) return
 
     const segments: TrailSegment[] = []
+    const binaryMarks: BinaryMark[] = []
     const binary = mode === 'world' && theme === 'acid'
-    const lifetime = binary ? 160 : TRAIL_LIFE
-    const packets = ['010', '11', '001', '10']
-    let packetIndex = 0
-    let lastBitAt = -Infinity
+    const digits = '011010011'
+    let digitIndex = 0
+    let binaryRemainder = 0
     let frame = 0
     let width = 0
     let height = 0
@@ -97,16 +107,6 @@ export function CursorSmear() {
 
     // Work along the segment's local x axis; gaps remain visible around turns.
     const paintWorld = (segment: TrailSegment, life: number) => {
-      if (segment.bit !== undefined) {
-        context.save()
-        context.font = 'bold 11px ui-monospace, monospace'
-        context.fillStyle = '#b1eec8'
-        context.globalAlpha = 0.76 * life
-        context.textAlign = 'center'
-        context.fillText(segment.bit, segment.endX, segment.endY - 6 * (1 - life))
-        context.restore()
-        return
-      }
       if (theme === 'blueprint') {
         context.save()
         context.globalAlpha = life * 0.55
@@ -148,10 +148,40 @@ export function CursorSmear() {
     const palette = colors()
     const draw = (now: number) => {
       context.clearRect(0, 0, width, height)
-      while (segments.length > 0 && now - segments[0].time > lifetime) segments.shift()
+      if (binary) {
+        const pointer = lastInputRef.current
+        if (!pointer || now - pointer.time >= BINARY_LIFE) {
+          binaryMarks.length = 0
+          frame = 0
+          return
+        }
+        const visible = binaryMarks.flatMap(mark => {
+          const distance = Math.hypot(mark.x - pointer.x, mark.y - pointer.y)
+          return distance >= BINARY_CURSOR_GAP && distance <= BINARY_LENGTH ? [{ mark, distance }] : []
+        })
+        if (visible.length >= 3) {
+          const life = Math.min(1, 1 - (now - pointer.time) / BINARY_LIFE)
+          context.save()
+          context.font = '600 11px ui-monospace, monospace'
+          context.fillStyle = '#c4f5d4'
+          context.shadowColor = '#58da9c75'
+          context.shadowBlur = 4
+          context.textAlign = 'center'
+          context.textBaseline = 'middle'
+          for (const { mark, distance } of visible) {
+            const tail = 1 - 0.65 * distance / BINARY_LENGTH
+            context.globalAlpha = life ** 1.35 * tail
+            context.fillText(mark.digit, mark.x, mark.y)
+          }
+          context.restore()
+        }
+        frame = binaryMarks.length ? requestAnimationFrame(draw) : 0
+        return
+      }
+      while (segments.length > 0 && now - segments[0].time > TRAIL_LIFE) segments.shift()
 
       if (mode === 'world') {
-        for (const segment of segments) paintWorld(segment, Math.min(1, 1 - (now - segment.time) / lifetime))
+        for (const segment of segments) paintWorld(segment, Math.min(1, 1 - (now - segment.time) / TRAIL_LIFE))
         frame = segments.length ? requestAnimationFrame(draw) : 0
         return
       }
@@ -210,6 +240,25 @@ export function CursorSmear() {
       }
 
       const distance = Math.hypot(input.x - lastInput.x, input.y - lastInput.y)
+      if (binary) {
+        if (distance === 0) return
+        lastInputRef.current = input
+        // Sample in pixels, so fast sweeps and trackpad motion create the same spacing.
+        const first = distance > BINARY_LENGTH ? distance - BINARY_LENGTH : BINARY_SPACING - binaryRemainder
+        if (distance > BINARY_LENGTH) binaryMarks.length = 0
+        for (let offset = first; offset <= distance; offset += BINARY_SPACING) {
+          const t = offset / distance
+          binaryMarks.push({
+            x: lastInput.x + (input.x - lastInput.x) * t,
+            y: lastInput.y + (input.y - lastInput.y) * t,
+            digit: digits[digitIndex++ % digits.length] === '1' ? '1' : '0',
+          })
+        }
+        binaryRemainder = (distance - first + BINARY_SPACING) % BINARY_SPACING
+        while (binaryMarks.length > MAX_BINARY_MARKS) binaryMarks.shift()
+        if (!frame && binaryMarks.length) frame = requestAnimationFrame(draw)
+        return
+      }
       const speed = distance / Math.max(1, input.time - lastInput.time)
       const worldTrail = mode === 'world'
       // Accumulate short, high-frequency samples so trackpads also leave a trace.
@@ -220,12 +269,6 @@ export function CursorSmear() {
       const directionX = (input.x - lastInput.x) / distance
       const directionY = (input.y - lastInput.y) / distance
       const cursorGap = Math.min(distance * 0.38, 18, 8 + speed * 2)
-      if (binary) {
-        // Keep only nearby samples, even after a fast jump across the viewport.
-        while (segments.length && Math.hypot(input.x - segments[0].endX, input.y - segments[0].endY) > 58) segments.shift()
-        if (now - lastBitAt < 60) return
-        lastBitAt = now
-      }
       segments.push({
         startX: lastInput.x + directionX * 2,
         startY: lastInput.y + directionY * 2,
@@ -233,14 +276,15 @@ export function CursorSmear() {
         endY: input.y - directionY * cursorGap,
         width: Math.min(18, Math.max(8, 4 + speed * 3)),
         time: now,
-        bit: binary ? packets[packetIndex++ % packets.length] : undefined,
       })
-      while (segments.length > (binary ? 2 : MAX_SEGMENTS)) segments.shift()
+      while (segments.length > MAX_SEGMENTS) segments.shift()
       if (!frame) frame = requestAnimationFrame(draw)
     }
 
     const resetPointer = () => {
       lastInputRef.current = null
+      binaryRemainder = 0
+      binaryMarks.length = 0
     }
 
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
