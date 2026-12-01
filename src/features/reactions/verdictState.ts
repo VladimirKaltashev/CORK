@@ -1,3 +1,23 @@
+export function getVerdictResult(crownScore: number, clownScore: number) {
+  const totalScore = crownScore + clownScore
+  const crownShare = totalScore ? (crownScore / totalScore) * 100 : 50
+  const roundedCrownShare = Math.round(crownShare)
+  const leader = totalScore === 0 ? 'empty' : crownScore === clownScore ? 'tie' : crownScore > clownScore ? 'crown' : 'clown'
+  const crownPercent = formatVoteShare(crownShare, roundedCrownShare)
+  const clownPercent = formatVoteShare(100 - crownShare, 100 - roundedCrownShare)
+  const title = getVerdictAvatarLabel(getVerdictAvatarState(crownScore, clownScore))
+  const share = { empty: null, tie: '50/50', crown: crownPercent, clown: clownPercent }[leader]
+
+  return { title, share, crownShare, crownPercent, clownPercent, leader }
+}
+
+function formatVoteShare(share: number, rounded: number): string {
+  if (rounded === 100 && share < 100) return '>99%'
+  if (rounded === 0 && share > 0) return '<1%'
+  if (rounded === 50 && share !== 50) return share > 50 ? '>50%' : '<50%'
+  return `${rounded}%`
+}
+
 export type VerdictAvatarState =
   | 'neutral'
   | 'crown-lean'

@@ -1,6 +1,7 @@
 import { useReactionsStore, REACTION_COST } from '@/entities/reactions'
 import type { ReactionKind } from '@/entities/reactions'
 import { VerdictHeadpiece } from './VerdictHeadpiece'
+import { getVerdictResult } from './verdictState'
 
 interface ReactionBarProps {
   achievementId: string
@@ -32,9 +33,8 @@ export function ReactionBar({
   }
 
   const total = crowns + clowns
-  const kingPct = total === 0 ? 50 : (crowns / total) * 100
-  const clownPct = total === 0 ? 50 : (clowns / total) * 100
-  const verdictLabel = getVerdictLabel(crowns, clowns, kingPct, clownPct)
+  const { title, share, crownShare, crownPercent, clownPercent } = getVerdictResult(crowns, clowns)
+  const verdictLabel = share ? `${title} · ${share}` : title
   const rootClassName = [
     'cork-reaction-control',
     'cork-reaction-control--feed-meter',
@@ -46,7 +46,7 @@ export function ReactionBar({
     <div className={rootClassName} aria-busy={pending}>
       <div className="cork-feed-meter__meta" aria-hidden="true">
         <strong><VerdictHeadpiece kind="crown" /> Корона · {crowns}</strong>
-        <span>{total} голосов</span>
+        <span>{share ? title : '0 голосов'}</span>
         <strong><VerdictHeadpiece kind="clown" /> Колпак · {clowns}</strong>
       </div>
       <div className="cork-feed-meter__row" data-readonly={isOwner || undefined}>
@@ -61,11 +61,11 @@ export function ReactionBar({
         {total === 0 ? (
           <div className="cork-feed-meter__track feed-meter-empty" role="img" aria-label={verdictLabel}>Нет голосов</div>
         ) : <div className="cork-feed-meter__track" role="img" aria-label={verdictLabel}>
-          <span className="cork-feed-meter__king" style={{ width: `${kingPct}%` }}>
-            <b>{Math.round(kingPct)}%</b>
+          <span className="cork-feed-meter__king" style={{ width: `${crownShare}%` }}>
+            <b>{crownPercent}</b>
           </span>
-          <span className="cork-feed-meter__clown" style={{ width: `${clownPct}%` }}>
-            <b>{Math.round(clownPct)}%</b>
+          <span className="cork-feed-meter__clown" style={{ width: `${100 - crownShare}%` }}>
+            <b>{clownPercent}</b>
           </span>
         </div>}
         {!isOwner && <ReactionButton
@@ -81,13 +81,6 @@ export function ReactionBar({
       {disabled && !isOwner && <span className="cork-reaction-control__hint">Войдите, чтобы голосовать</span>}
     </div>
   )
-}
-
-function getVerdictLabel(crowns: number, clowns: number, kingPct: number, clownPct: number): string {
-  if (crowns + clowns === 0) return 'Нет голосов'
-  if (crowns === clowns) return 'Ровно 50/50'
-  if (crowns > clowns) return `Корона ведёт ${Math.round(kingPct)}%`
-  return `Клоун ведёт ${Math.round(clownPct)}%`
 }
 
 interface ReactionButtonProps {

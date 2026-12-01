@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { VerdictAvatar } from './VerdictAvatar'
-import { getVerdictAvatarLabel, getVerdictAvatarState } from './verdictState'
+import { getVerdictAvatarLabel, getVerdictAvatarState, getVerdictResult } from './verdictState'
 
 describe('getVerdictAvatarState', () => {
   it('maps empty and even verdicts to passive states', () => {
@@ -28,6 +28,21 @@ describe('getVerdictAvatarState', () => {
     expect(getVerdictAvatarLabel('clown-lean')).toBe('Корона пала')
     expect(getVerdictAvatarLabel('clown-major')).toBe('Трон потерян')
     expect(getVerdictAvatarLabel('clown-overwhelming')).toBe('Король клоунов')
+  })
+})
+
+describe('getVerdictResult', () => {
+  it.each([
+    [0, 0, 'Нет голосов', null],
+    [20, 80, 'Король клоунов', '80%'],
+    [21, 79, 'Трон потерян', '79%'],
+    [35, 65, 'Трон потерян', '65%'],
+    [36, 64, 'Корона пала', '64%'],
+    [50, 50, 'Шаткая корона', '50/50'],
+    [51, 49, 'Претендент', '51%'],
+    [75, 25, 'Король арены', '75%'],
+  ] as const)('presents the established verdict for %i:%i', (crowns, clowns, title, share) => {
+    expect(getVerdictResult(crowns, clowns)).toMatchObject({ title, share })
   })
 })
 
